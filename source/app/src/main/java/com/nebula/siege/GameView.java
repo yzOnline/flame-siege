@@ -151,6 +151,7 @@ public class GameView extends View {
         towerLevel = clamp(prefs.getInt("towerLevel", 0), 0, MAX_TOWER);
         general = clamp(prefs.getInt("general", -1), -1, MAX_GENERAL - 1);
         for (int i = 0; i < MAX_GENERAL; i++) generalUnlocked[i] = prefs.getBoolean("generalUnlocked" + i, false);
+        if (general >= 0) generalUnlocked[general] = true;
         for (int i = 0; i < MAX_LEVEL; i++) stars[i] = clamp(prefs.getInt("stars" + i, 0), 0, 3);
         lastTax = prefs.getLong("lastTax", 0);
         selectedLevel = clamp(prefs.getInt("selectedLevel", 1), 1, unlocked);
@@ -461,7 +462,7 @@ public class GameView extends View {
     }
 
     void defenseTowerFire() {
-        float tx = campX - dp(64), ty = laneY[0];
+        float tx = dp(14), ty = fieldTop + dp(12);
         Unit best = null;
         float bd = 1e9f;
         for (Unit u : units) {
@@ -1462,7 +1463,7 @@ public class GameView extends View {
         txt.setColor(0xFFE8B45A);
         txt.setTextSize(dp(13));
         txt.setTypeface(Typeface.create("serif", Typeface.BOLD));
-        c.drawText("第" + level + "关 · " + LEVEL_NAME[level - 1] + " · " + LEVEL_ERA[eraOf(level)], dp(14), dp(23), txt);
+        c.drawText("第" + level + "关 · " + LEVEL_NAME[level - 1] + " · " + LEVEL_ERA[level - 1], dp(14), dp(23), txt);
         txt.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         txt.setColor(0xFFB9C7D6);
         txt.setTextSize(dp(8.5f));
@@ -1701,7 +1702,7 @@ public class GameView extends View {
         txt.setTextSize(dp(8.5f));
         c.drawText("城池 Lv." + cityLevel + " / " + MAX_CITY, dp(22), dp(116), txt);
         c.drawText("民居 " + houses + " / " + MAX_HOUSE + "    税赋 +" + taxAmount(), dp(22), dp(131), txt);
-        c.drawText("最高解锁 第" + unlocked + "关 · " + LEVEL_ERA[eraOf(unlocked)], dp(22), dp(146), txt);
+        c.drawText("最高解锁 第" + unlocked + "关 · " + LEVEL_ERA[unlocked - 1], dp(22), dp(146), txt);
 
         txt.setColor(0xFF8FA2BC);
         txt.setTextSize(dp(8));
@@ -1767,7 +1768,7 @@ public class GameView extends View {
         txt.setTextAlign(Paint.Align.LEFT);
         txt.setColor(0xFFB9C7D6);
         txt.setTextSize(dp(8.5f));
-        c.drawText("已选 第" + selectedLevel + "关 · " + LEVEL_NAME[selectedLevel - 1] + " · " + LEVEL_ERA[eraOf(selectedLevel)],
+        c.drawText("已选 第" + selectedLevel + "关 · " + LEVEL_NAME[selectedLevel - 1] + " · " + LEVEL_ERA[selectedLevel - 1],
                 menuRightX, dp(228), txt);
         c.drawText("城门 " + (820 + selectedLevel * 360) + "    波次 " + (3 + Math.min(selectedLevel, 5)), menuRightX, dp(242), txt);
 

@@ -8,5 +8,5 @@ b5a9286f26a24459e017af4d8727c4106480fff1b59e40c3388e75c8528d29e2  releases/1.0.0
 350f79913798f521214ae83c5e20fd9ec15c2c8c282a6b0e0fdb8dd59f2c6267  releases/1.3.0/FlameSiege-1.3.0-source.zip
 de894bacf95904654c4588fa5e1ef4265ecebfd24bceaae4ae29ed8b61165f37  releases/1.4.0/FlameSiege-1.4.0.apk
 afe910fd5af5694794c72f482060a180ac3f58857719723ea69bc1440da1a6f5  releases/1.4.0/FlameSiege-1.4.0-source.zip
-fd0da81b8be8fc5a6be80e6ebe11ff46e727e94479d3adac28cfb0e9ca843110  releases/1.5.0/FlameSiege-1.5.0.apk
-a5fe84f9468738aaadcd0f48d773c518c5c225900c542ba3f9e227790bd561fb  releases/1.5.0/FlameSiege-1.5.0-source.zip
+4094ae033bc76de79170f40623d1f5659024dc32d954942d40042124f33a57a4  releases/1.5.0/FlameSiege-1.5.0.apk
+6aaac72d6b6c4c400d3b3ba3db6f9ea961cd7b596751cccd90c74378cbff4817  releases/1.5.0/FlameSiege-1.5.0-source.zip

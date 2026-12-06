@@ -2,20 +2,21 @@
 
 Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不依赖外部图片、不联网，安装即可玩。
 
-当前版本：**1.4.0（独立主城版）**
+当前版本：**1.5.0（十二关 · 点将城防版）**
 
 ![icon](artwork/icon-512.png)
 
 ## 下载
 
-- 最新 APK：[FlameSiege-1.4.0.apk](releases/1.4.0/FlameSiege-1.4.0.apk)
-- 最新源码：[FlameSiege-1.4.0-source.zip](releases/1.4.0/FlameSiege-1.4.0-source.zip)
+- 最新 APK：[FlameSiege-1.5.0.apk](releases/1.5.0/FlameSiege-1.5.0.apk)
+- 最新源码：[FlameSiege-1.5.0-source.zip](releases/1.5.0/FlameSiege-1.5.0-source.zip)
 - 可浏览源码：[source/](source/)
 
 ## 版本历史
 
 | 版本 | APK | 源码 | 主要内容 |
 | --- | --- | --- | --- |
+| 1.5.0 | [APK](releases/1.5.0/FlameSiege-1.5.0.apk) | [源码](releases/1.5.0/FlameSiege-1.5.0-source.zip) | 十二关 + 星海时代、点将台、城墙箭塔、关卡星级、敌将波次。 |
 | 1.4.0 | [APK](releases/1.4.0/FlameSiege-1.4.0.apk) | [源码](releases/1.4.0/FlameSiege-1.4.0-source.zip) | 独立主城界面 + 新图标：主菜单只选关出征，建造/升级/税赋/兵器坊移入第二个界面。 |
 | 1.3.0 | [APK](releases/1.3.0/FlameSiege-1.3.0.apk) | [源码](releases/1.3.0/FlameSiege-1.3.0-source.zip) | 自动锁敌 + 拖拽部署：士兵跨路线追击，卡牌拖到左侧绿色部署区松手出兵。 |
 | 1.2.0 | [APK](releases/1.2.0/FlameSiege-1.2.0.apk) | [源码](releases/1.2.0/FlameSiege-1.2.0-source.zip) | 八关战役 + 主城养成：冷兵器到未来五个时代、建造房屋、升级城池、兵器坊、税赋。 |
@@ -23,6 +24,16 @@ Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不
 | 1.0.0 | [APK](releases/1.0.0/FlameSiege-1.0.0.apk) | [源码](releases/1.0.0/FlameSiege-1.0.0-source.zip) | 竖屏初版：上下对攻、三路线、四兵种、城门/大营血量与波次。 |
 
 所有历史版本的 APK 与源码都保留在 `releases/`，不会被新版本覆盖；当前 1.4.0 源码同时放在 `source/` 便于直接浏览。
+
+## 1.5.0 更新
+
+- 关卡扩到 12 关，新增铁壁、雷海、天穹、星门；最后两关进入星海时代。
+- 星海兵种：星甲兵 / 等离子狙 / 反重力战车 / 湮灭炮。
+- 点将台：铁壁将军、神机军师、疾风校尉；金币解锁，随时切换，同一时间只生效一名。
+- 城防：城墙每级大营生命 +18%；箭塔每 1.75 秒自动射击最近敌军。
+- 主城改为“内政建设 / 军备点将”两个分页。
+- 关卡星级：按大营剩余生命评 1–3 星，永久保存，每星额外 60 金。
+- 敌方最后一波出现敌将，击杀额外 +220 金。
 
 ## 1.4.0 更新
 
@@ -56,4 +67,4 @@ gradle assembleRelease
 
 ## 验收说明
 
-云主机没有 Android 真机/模拟器。APK 已完成编译、`aapt2` 清单与图标资源校验、V2/V3 签名校验；主城入口、独立主城布局、拖拽手感、部署区边界和横屏旋转仍需在真机验收。
+云主机没有 Android 真机/模拟器。APK 已完成编译、`aapt2` 清单与图标资源校验、V2/V3 签名校验；十二关卡片布局、点将分页、城防升级、星级结算和敌将波次仍需在真机验收。

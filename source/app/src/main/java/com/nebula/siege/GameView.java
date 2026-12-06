@@ -19,7 +19,12 @@ public class GameView extends View {
     static final int PLAYER = 0, ENEMY = 1;
     static final int SWORD = 0, ARCHER = 1, RAM = 2, CATAPULT = 3;
     static final int MENU = 0, PLAY = 1, PAUSED = 2, WIN = 3, LOSE = 4, ARMORY = 5, CITY = 6;
-    static final int MAX_LEVEL = 8, MAX_CITY = 5, MAX_HOUSE = 12, MAX_WEAPON = 5;
+    static final int MAX_LEVEL = 12, MAX_CITY = 5, MAX_HOUSE = 12, MAX_WEAPON = 5;
+    static final int MAX_WALL = 5, MAX_TOWER = 5, MAX_GENERAL = 3;
+    static final String[] G_NAME = {"铁壁将军", "神机军师", "疾风校尉"};
+    static final String[] G_DESC = {"大营与士兵更耐打", "远程与破门伤害更高", "行军更快、军令恢复更快"};
+    static final int[] G_COST = {1200, 1500, 1600};
+    static final int[] G_ACCENT = {0xFF5CE1A0, 0xFF8FD3FF, 0xFFE8B45A};
 
     static final String[] T_NAME = {"刀盾兵", "弓箭手", "冲车", "投石车"};
     static final String[][] ERA_UNIT = {
@@ -27,7 +32,8 @@ public class GameView extends View {
             {"火枪兵", "火铳手", "火药车", "火炮"},
             {"步枪兵", "机枪手", "装甲车", "榴弹炮"},
             {"特种兵", "狙击手", "坦克", "火箭炮"},
-            {"机甲兵", "电磁狙", "重装战车", "轨道炮"}
+            {"机甲兵", "电磁狙", "重装战车", "轨道炮"},
+            {"星甲兵", "等离子狙", "反重力战车", "湮灭炮"}
     };
     static final String[] T_ROLE = {"前排", "远程", "破门", "范围"};
     static final int[] T_COST = {18, 24, 40, 50};
@@ -36,10 +42,10 @@ public class GameView extends View {
     static final float[] T_ATK = {10, 13, 34, 28};
     static final float[] T_RANGE = {30, 150, 32, 230};
     static final float[] T_INTERVAL = {0.8f, 1.35f, 1.15f, 2.6f};
-    static final String[] LEVEL_NAME = {"破门", "夺隘", "陷城", "火药", "铁流", "钢甲", "雷霆", "终局"};
-    static final String[] LEVEL_ERA = {"冷兵器", "冷兵器", "冷兵器", "火器", "火器", "机械化", "现代", "未来"};
-    static final float[] ERA_HP = {1f, 1.08f, 1.18f, 1.30f, 1.44f};
-    static final float[] ERA_ATK = {1f, 1.06f, 1.14f, 1.24f, 1.36f};
+    static final String[] LEVEL_NAME = {"破门", "夺隘", "陷城", "火药", "铁流", "钢甲", "雷霆", "终局", "铁壁", "雷海", "天穹", "星门"};
+    static final String[] LEVEL_ERA = {"冷兵器", "冷兵器", "冷兵器", "火器", "火器", "机械化", "现代", "未来", "现代", "未来", "星海", "星海"};
+    static final float[] ERA_HP = {1f, 1.08f, 1.18f, 1.30f, 1.44f, 1.60f};
+    static final float[] ERA_ATK = {1f, 1.06f, 1.14f, 1.24f, 1.36f, 1.50f};
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -59,6 +65,10 @@ public class GameView extends View {
     float time, cloudT, gateHitT, campHitT, laneFlash;
     int level = 1, wave, maxWaves, unlocked = 1;
     int coins = 800, cityLevel = 1, houses = 0, selectedLevel = 1;
+    int wallLevel = 0, towerLevel = 0, general = -1, bossBonus = 0;
+    final boolean[] generalUnlocked = new boolean[MAX_GENERAL];
+    final int[] stars = new int[MAX_LEVEL];
+    int cityTab = 0;
     final int[] weapon = new int[4];
     long lastTax = 0;
     int state = MENU;
@@ -88,13 +98,18 @@ public class GameView extends View {
     final RectF armoryBackRect = new RectF();
     final RectF cityEntryRect = new RectF();
     final RectF cityBackRect = new RectF();
+    final RectF[] cityTabRects = new RectF[2];
+    final RectF[] generalRects = new RectF[MAX_GENERAL];
+    final RectF wallRect = new RectF();
+    final RectF towerRect = new RectF();
+    final RectF defInfoRect = new RectF();
 
     SharedPreferences prefs;
 
     static final class Unit {
         int side, type;
         float x, y, hp, maxHp, speed, atk, range, interval, cd, anim, hitFlash;
-        boolean dead;
+        boolean dead, boss;
         Unit(int s, int t) { side = s; type = t; }
     }
 
@@ -132,6 +147,11 @@ public class GameView extends View {
         cityLevel = clamp(prefs.getInt("cityLevel", 1), 1, MAX_CITY);
         houses = clamp(prefs.getInt("houses", 0), 0, MAX_HOUSE);
         for (int i = 0; i < 4; i++) weapon[i] = clamp(prefs.getInt("weapon" + i, 0), 0, MAX_WEAPON);
+        wallLevel = clamp(prefs.getInt("wallLevel", 0), 0, MAX_WALL);
+        towerLevel = clamp(prefs.getInt("towerLevel", 0), 0, MAX_TOWER);
+        general = clamp(prefs.getInt("general", -1), -1, MAX_GENERAL - 1);
+        for (int i = 0; i < MAX_GENERAL; i++) generalUnlocked[i] = prefs.getBoolean("generalUnlocked" + i, false);
+        for (int i = 0; i < MAX_LEVEL; i++) stars[i] = clamp(prefs.getInt("stars" + i, 0), 0, 3);
         lastTax = prefs.getLong("lastTax", 0);
         selectedLevel = clamp(prefs.getInt("selectedLevel", 1), 1, unlocked);
         stroke.setStyle(Paint.Style.STROKE);
@@ -149,16 +169,22 @@ public class GameView extends View {
         if (lv <= 5) return 1;
         if (lv == 6) return 2;
         if (lv == 7) return 3;
-        return 4;
+        if (lv <= 10) return 4;
+        return 5;
     }
 
-    String unitName(int type, int era) { return ERA_UNIT[clamp(era, 0, 4)][type]; }
+    String unitName(int type, int era) { return ERA_UNIT[clamp(era, 0, 5)][type]; }
 
     int houseCost() { return 420 + houses * 260; }
     int cityCost() { return 900 * cityLevel; }
     int weaponCost(int type) { return 320 + weapon[type] * 280; }
+    int wallCost() { return 700 + wallLevel * 500; }
+    int towerCost() { return 850 + towerLevel * 450; }
     int taxAmount() { return houses * 55 + cityLevel * 45; }
     int winReward() { return 300 + level * 90 + houses * 25 + cityLevel * 30; }
+    float wallBonus() { return wallLevel * 0.18f; }
+    float towerDamage() { return 12 + towerLevel * 10; }
+    float campBonus() { return (1f + wallBonus()) * (general == 0 ? 1.15f : 1f); }
 
     void saveProgress() {
         SharedPreferences.Editor e = prefs.edit();
@@ -166,6 +192,9 @@ public class GameView extends View {
                 .putInt("cityLevel", cityLevel).putInt("houses", houses)
                 .putInt("selectedLevel", selectedLevel).putLong("lastTax", lastTax);
         for (int i = 0; i < 4; i++) e.putInt("weapon" + i, weapon[i]);
+        e.putInt("wallLevel", wallLevel).putInt("towerLevel", towerLevel).putInt("general", general);
+        for (int i = 0; i < MAX_GENERAL; i++) e.putBoolean("generalUnlocked" + i, generalUnlocked[i]);
+        for (int i = 0; i < MAX_LEVEL; i++) e.putInt("stars" + i, stars[i]);
         e.apply();
     }
 
@@ -173,7 +202,7 @@ public class GameView extends View {
         level = clamp(lv, 1, MAX_LEVEL);
         gateMax = 820 + level * 360;
         gateHp = gateMax;
-        campMax = 460 + level * 40 + cityLevel * 30;
+        campMax = (460 + level * 40 + cityLevel * 30) * campBonus();
         campHp = campMax;
         food = 56;
         spawnTimer = 2.3f;
@@ -193,7 +222,8 @@ public class GameView extends View {
         dragging = false;
         dragType = -1;
         toastTime = 0;
-        foodRegen = 7.2f + cityLevel * 0.8f;
+        bossBonus = 0;
+        foodRegen = 7.2f + cityLevel * 0.8f + (general == 2 ? 1.2f : 0f);
         units.clear();
         effects.clear();
         particles.clear();
@@ -259,26 +289,40 @@ public class GameView extends View {
         menuRightW = W - menuRightX - dp(10);
         float gapL = dp(6);
         float lw = (menuRightW - gapL * 3) / 4f;
-        float lh = dp(52);
+        float lh = MAX_LEVEL > 8 ? dp(40) : dp(52);
         for (int i = 0; i < MAX_LEVEL; i++) {
             int row = i / 4, col = i % 4;
             float x = menuRightX + col * (lw + gapL);
-            float y = dp(96) + row * (lh + dp(7));
+            float y = (MAX_LEVEL > 8 ? dp(88) : dp(96)) + row * (lh + dp(5));
             levelRects[i] = new RectF(x, y, x + lw, y + lh);
         }
         startRect.set(menuRightX, H - dp(52), menuRightX + menuRightW, H - dp(8));
         cityEntryRect.set(leftX + dp(10), H - dp(64), leftX + menuLeftW - dp(10), H - dp(16));
 
         float cx = dp(16);
+        float tabY = dp(99), tabH = dp(25);
+        float tabW = (W - dp(32) - dp(8)) / 2f;
+        cityTabRects[0] = new RectF(cx, tabY, cx + tabW, tabY + tabH);
+        cityTabRects[1] = new RectF(cx + tabW + dp(8), tabY, W - dp(16), tabY + tabH);
+
         float cityW = (W - dp(32) - dp(12)) / 2f;
-        float cityTop = Math.max(dp(126), H * 0.36f);
-        float ch = Math.min(dp(58), (H - cityTop - dp(74)) / 2f);
+        float cityTop = Math.max(dp(136), H * 0.38f);
+        float ch = Math.min(dp(56), (H - cityTop - dp(74)) / 2f);
         for (int i = 0; i < 4; i++) {
             int row = i / 2, col = i % 2;
             float x = cx + col * (cityW + dp(12));
             float y = cityTop + row * (ch + dp(10));
             cityButtons[i] = new RectF(x, y, x + cityW, y + ch);
         }
+
+        float gw = (W - dp(32) - dp(20)) / 3f;
+        for (int i = 0; i < MAX_GENERAL; i++) {
+            float x = cx + i * (gw + dp(10));
+            generalRects[i] = new RectF(x, cityTop, x + gw, cityTop + dp(60));
+        }
+        wallRect.set(cx, cityTop + dp(70), cx + gw, cityTop + dp(70) + ch);
+        towerRect.set(cx + gw + dp(10), cityTop + dp(70), cx + gw * 2 + dp(10), cityTop + dp(70) + ch);
+        defInfoRect.set(cx + (gw + dp(10)) * 2, cityTop + dp(70), W - dp(16), cityTop + dp(70) + ch);
         cityBackRect.set(W / 2f - dp(96), H - dp(44), W / 2f + dp(96), H - dp(8));
 
         for (int i = 0; i < 4; i++) {
@@ -324,7 +368,6 @@ public class GameView extends View {
         gateHitT = Math.max(0, gateHitT - dt);
         campHitT = Math.max(0, campHitT - dt);
         laneFlash = Math.max(0, laneFlash - dt);
-        toastTime = Math.max(0, toastTime - dt);
 
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
@@ -337,6 +380,7 @@ public class GameView extends View {
         if (towerTimer <= 0) {
             towerTimer = 1.75f;
             towerFire();
+            if (towerLevel > 0) defenseTowerFire();
         }
 
         for (Unit u : units) if (!u.dead) updateUnit(u, dt);
@@ -347,7 +391,9 @@ public class GameView extends View {
             gateHp = 0;
             state = WIN;
             unlocked = Math.max(unlocked, Math.min(MAX_LEVEL, level + 1));
-            coins += winReward();
+            int earnedStars = campHp >= campMax * 0.8f ? 3 : (campHp >= campMax * 0.5f ? 2 : 1);
+            stars[level - 1] = Math.max(stars[level - 1], earnedStars);
+            coins += winReward() + earnedStars * 60 + bossBonus;
             selectedLevel = Math.min(unlocked, level + 1);
             saveProgress();
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -361,6 +407,7 @@ public class GameView extends View {
     }
 
     void updateVisuals(float dt) {
+        toastTime = Math.max(0, toastTime - dt);
         for (Effect e : effects) e.life -= dt;
         Iterator<Effect> ei = effects.iterator();
         while (ei.hasNext()) if (ei.next().life <= 0) ei.remove();
@@ -384,6 +431,7 @@ public class GameView extends View {
 
     void spawnWave() {
         int era = eraOf(level);
+        boolean finalWave = wave >= maxWaves - 1;
         int n = 2 + Math.min(level, 3) + (wave % 2);
         for (int i = 0; i < n; i++) {
             int lane = (i + wave) % 3;
@@ -400,7 +448,31 @@ public class GameView extends View {
             u.range = T_RANGE[u.type];
             u.interval = T_INTERVAL[u.type];
             u.cd = 0.5f;
+            if (finalWave && i == n - 1) {
+                u.boss = true;
+                u.maxHp *= 2.4f;
+                u.hp = u.maxHp;
+                u.atk *= 1.25f;
+                u.speed *= 0.9f;
+                u.range += dp(8);
+            }
             units.add(u);
+        }
+    }
+
+    void defenseTowerFire() {
+        float tx = campX - dp(64), ty = laneY[0];
+        Unit best = null;
+        float bd = 1e9f;
+        for (Unit u : units) {
+            if (u.side != ENEMY || u.dead) continue;
+            float d = dist(tx, ty, u.x, u.y);
+            if (d < bd) { bd = d; best = u; }
+        }
+        if (best != null && bd < W * 0.62f) {
+            effects.add(new Effect(1, tx, ty - dp(18), best.x, best.y - dp(4), 0.2f, 0));
+            damageUnit(best, towerDamage());
+            sparks(best.x, best.y - dp(4), 4, 0xFFD7D9D2);
         }
     }
 
@@ -520,7 +592,11 @@ public class GameView extends View {
                 u.side == PLAYER ? 0xFFD65A3A : 0xFFFFC857));
         if (u.hp <= 0) {
             u.dead = true;
-            sparks(u.x, u.y - dp(6), 8, u.side == PLAYER ? 0xFF6FD6FF : 0xFFE36B4A);
+            sparks(u.x, u.y - dp(6), u.boss ? 18 : 8, u.side == PLAYER ? 0xFF6FD6FF : 0xFFE36B4A);
+            if (u.boss) {
+                bossBonus += 220;
+                floats.add(new FloatText(u.x, u.y - dp(44), "敌将溃败 +220", 0xFFFFC857));
+            }
         }
     }
 
@@ -545,7 +621,7 @@ public class GameView extends View {
     void castFire() {
         if (state != PLAY || abilityCd > 0 || food < 35) return;
         food -= 35;
-        abilityCd = 18;
+        abilityCd = general == 1 ? 13.5f : 18f;
         gateHp -= 72;
         damageArea(gateX, laneY[1], dp(102), 54, PLAYER);
         effects.add(new Effect(2, gateX, laneY[1], gateX, laneY[1], 0.6f, dp(102)));
@@ -602,10 +678,11 @@ public class GameView extends View {
         Unit u = new Unit(PLAYER, type);
         u.x = Math.max(placeMinX, Math.min(placeMaxX, x));
         u.y = Math.max(fieldTop + dp(12), Math.min(fieldBottom - dp(12), y));
-        u.maxHp = T_HP[type] * ERA_HP[era] * (1f + cityLevel * 0.03f);
+        u.maxHp = T_HP[type] * ERA_HP[era] * (1f + cityLevel * 0.03f + (general == 0 ? 0.12f : 0f));
         u.hp = u.maxHp;
-        u.speed = T_SPEED[type];
-        u.atk = T_ATK[type] * ERA_ATK[era] * (1f + weapon[type] * 0.12f);
+        u.speed = T_SPEED[type] * (general == 2 ? 1.15f : 1f);
+        float generalAtk = general == 1 && type != SWORD ? 0.18f : 0f;
+        u.atk = T_ATK[type] * ERA_ATK[era] * (1f + weapon[type] * 0.12f + generalAtk);
         u.range = T_RANGE[type];
         u.interval = T_INTERVAL[type];
         u.cd = 0.45f;
@@ -691,17 +768,19 @@ public class GameView extends View {
         txt.setTextAlign(Paint.Align.LEFT);
     }
 
-    void drawToast(Canvas c) {
+    void drawToast(Canvas c) { drawToastAt(c, fieldTop + dp(8)); }
+
+    void drawToastAt(Canvas c, float top) {
         if (toastTime <= 0) return;
         float a = Math.min(1f, toastTime / 0.35f);
         txt.setTextSize(dp(9));
         float tw = txt.measureText(toastText) + dp(24);
-        rect.set(W / 2f - tw / 2f, fieldTop + dp(8), W / 2f + tw / 2f, fieldTop + dp(30));
+        rect.set(W / 2f - tw / 2f, top, W / 2f + tw / 2f, top + dp(22));
         p.setColor(((int) (a * 230) << 24) | 0x0B1118);
         c.drawRoundRect(rect, dp(10), dp(10), p);
         txt.setColor(((int) (a * 255) << 24) | 0xF2E3C6);
         txt.setTextAlign(Paint.Align.CENTER);
-        c.drawText(toastText, W / 2f, fieldTop + dp(24), txt);
+        c.drawText(toastText, W / 2f, top + dp(16), txt);
         txt.setTextAlign(Paint.Align.LEFT);
     }
 
@@ -1001,6 +1080,8 @@ public class GameView extends View {
             c.drawLine(tx + dp(8), ty - dp(8), tx + dp(18), ty - dp(2), p);
         }
 
+        if (towerLevel > 0) drawDefenseTower(c, dp(14), fieldTop + dp(47));
+
         float fx = campX - dp(6), fy = laneY[1] + dp(16);
         p.setColor(0x33FF9E42);
         c.drawCircle(fx, fy, dp(26), p);
@@ -1033,18 +1114,62 @@ public class GameView extends View {
         c.drawText("大营 " + (int) Math.max(0, campHp), dp(14), dp(41), txt);
     }
 
+    void drawDefenseTower(Canvas c, float x, float y) {
+        p.setColor(0xFF3A2F24);
+        c.drawRect(x - dp(9), y - dp(24), x + dp(9), y + dp(8), p);
+        p.setColor(0xFF7A5B3A);
+        c.drawRect(x - dp(7), y - dp(22), x + dp(7), y + dp(6), p);
+        p.setColor(0xFFE8B45A);
+        path.reset();
+        path.moveTo(x - dp(12), y - dp(22));
+        path.lineTo(x, y - dp(38));
+        path.lineTo(x + dp(12), y - dp(22));
+        path.close();
+        c.drawPath(path, p);
+        p.setColor(0xFF0B1118);
+        c.drawRect(x - dp(2), y - dp(17), x + dp(2), y - dp(11), p);
+        p.setColor(0xFF5CE1A0);
+        for (int i = 0; i < towerLevel; i++) {
+            c.drawCircle(x - dp(10) + i * dp(5), y + dp(11), dp(1.6f), p);
+        }
+    }
+
     void drawUnit(Canvas c, Unit u) {
         float s = dp(u.type == RAM || u.type == CATAPULT ? 34 : 23);
+        if (u.boss) s *= 1.35f;
         float x = u.x, y = u.y;
         int dir = u.side == PLAYER ? 1 : -1;
         int era = eraOf(level);
         p.setColor(0x44000000);
         c.drawOval(new RectF(x - s / 2, y - dp(2), x + s / 2, y + dp(5)), p);
+        if (era == 5) {
+            p.setColor(0x337CFFB2);
+            c.drawCircle(x, y - s * 0.42f, s * 0.82f, p);
+            p.setColor(0x667CFFB2);
+            c.drawLine(x - s * 0.5f, y + dp(1), x + s * 0.5f, y + dp(1), p);
+        }
+        if (u.boss) {
+            p.setColor(0x33E8B45A);
+            c.drawCircle(x, y - s * 0.42f, s * 0.95f, p);
+        }
 
         if (u.type == RAM) drawRam(c, x, y, s, u.side, dir, era);
         else if (u.type == CATAPULT) drawCatapult(c, x, y, s, u.side, dir, era);
         else drawSoldier(c, x, y, s, u.side, u.type, u.anim, dir, era);
 
+        if (u.boss) {
+            p.setColor(0xFFFFC857);
+            path.reset();
+            path.moveTo(x - s * 0.28f, y - s * 0.98f);
+            path.lineTo(x - s * 0.18f, y - s * 1.18f);
+            path.lineTo(x - s * 0.06f, y - s * 1.02f);
+            path.lineTo(x, y - s * 1.22f);
+            path.lineTo(x + s * 0.06f, y - s * 1.02f);
+            path.lineTo(x + s * 0.18f, y - s * 1.18f);
+            path.lineTo(x + s * 0.28f, y - s * 0.98f);
+            path.close();
+            c.drawPath(path, p);
+        }
         if (u.hitFlash > 0) {
             p.setColor(0x66FFFFFF);
             c.drawCircle(x, y - s * 0.45f, s * 0.55f, p);
@@ -1580,10 +1705,13 @@ public class GameView extends View {
 
         txt.setColor(0xFF8FA2BC);
         txt.setTextSize(dp(8));
-        c.drawText("金币用于建设与升级；出征不扣金币。", dp(22), dp(170), txt);
+        c.drawText("主将 " + (general >= 0 ? G_NAME[general] : "未任命"), dp(22), dp(161), txt);
+        c.drawText("城墙 Lv." + wallLevel + "  箭塔 Lv." + towerLevel, dp(22), dp(175), txt);
+        txt.setColor(0xFF6C7A90);
+        c.drawText("出征不扣金币；星级越高奖励越多", dp(22), dp(189), txt);
 
         drawCityButton(c, cityEntryRect, "进入主城建设",
-                "建造 / 升级 / 兵器坊 / 税赋", true, 0xFFE8B45A);
+                "内政 / 点将 / 城防 / 兵器坊", true, 0xFFE8B45A);
 
         // 右侧关卡
         txt.setColor(0xFFE8B45A);
@@ -1604,14 +1732,32 @@ public class GameView extends View {
             c.drawRoundRect(r, dp(9), dp(9), p);
             txt.setTextAlign(Paint.Align.LEFT);
             txt.setColor(open ? 0xFFE8B45A : 0xFF6A7078);
-            txt.setTextSize(dp(8));
-            c.drawText(String.format(Locale.US, "%02d", i + 1), r.left + dp(7), r.top + dp(13), txt);
-            txt.setTextSize(dp(10));
-            txt.setColor(open ? 0xFFF2E3C6 : 0xFF767D86);
-            c.drawText(open ? LEVEL_NAME[i] : "未解锁", r.left + dp(7), r.top + dp(30), txt);
-            txt.setTextSize(dp(7));
-            txt.setColor(open ? 0xFF8FD3FF : 0xFF68707A);
-            c.drawText(open ? LEVEL_ERA[i] : "—", r.left + dp(7), r.top + dp(43), txt);
+            if (MAX_LEVEL > 8) {
+                txt.setTextSize(dp(7));
+                c.drawText(String.format(Locale.US, "%02d", i + 1), r.left + dp(6), r.top + dp(10), txt);
+                txt.setTextSize(dp(9));
+                txt.setColor(open ? 0xFFF2E3C6 : 0xFF767D86);
+                c.drawText(open ? LEVEL_NAME[i] : "未解锁", r.left + dp(6), r.top + dp(23), txt);
+                txt.setTextSize(dp(6.2f));
+                txt.setColor(open ? 0xFF8FD3FF : 0xFF68707A);
+                c.drawText(open ? LEVEL_ERA[i] : "—", r.left + dp(6), r.top + dp(34), txt);
+            } else {
+                txt.setTextSize(dp(8));
+                c.drawText(String.format(Locale.US, "%02d", i + 1), r.left + dp(7), r.top + dp(13), txt);
+                txt.setTextSize(dp(10));
+                txt.setColor(open ? 0xFFF2E3C6 : 0xFF767D86);
+                c.drawText(open ? LEVEL_NAME[i] : "未解锁", r.left + dp(7), r.top + dp(30), txt);
+                txt.setTextSize(dp(7));
+                txt.setColor(open ? 0xFF8FD3FF : 0xFF68707A);
+                c.drawText(open ? LEVEL_ERA[i] : "—", r.left + dp(7), r.top + dp(43), txt);
+            }
+            if (open) {
+                txt.setTextSize(dp(6.5f));
+                txt.setColor(0xFFFFC857);
+                txt.setTextAlign(Paint.Align.RIGHT);
+                c.drawText(starText(stars[i]), r.right - dp(6), r.bottom - dp(5), txt);
+                txt.setTextAlign(Paint.Align.LEFT);
+            }
             if (!open) {
                 p.setColor(0x33000000);
                 c.drawRoundRect(r, dp(9), dp(9), p);
@@ -1622,7 +1768,7 @@ public class GameView extends View {
         txt.setColor(0xFFB9C7D6);
         txt.setTextSize(dp(8.5f));
         c.drawText("已选 第" + selectedLevel + "关 · " + LEVEL_NAME[selectedLevel - 1] + " · " + LEVEL_ERA[eraOf(selectedLevel)],
-                menuRightX, dp(227), txt);
+                menuRightX, dp(228), txt);
         c.drawText("城门 " + (820 + selectedLevel * 360) + "    波次 " + (3 + Math.min(selectedLevel, 5)), menuRightX, dp(242), txt);
 
         boolean canStart = selectedLevel <= unlocked;
@@ -1640,7 +1786,7 @@ public class GameView extends View {
 
         txt.setColor(0xFF6C7A90);
         txt.setTextSize(dp(7.5f));
-        c.drawText("v1.4.0 · 独立主城界面 / 武器升级 / 八关战役", dp(12), H - dp(6), txt);
+        c.drawText("v1.5.0 · 点将台 / 城防 / 星级 / 敌将", dp(12), H - dp(6), txt);
     }
 
     void drawCityScreen(Canvas c) {
@@ -1654,7 +1800,7 @@ public class GameView extends View {
         txt.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         txt.setColor(0xFFB9C7D6);
         txt.setTextSize(dp(8.5f));
-        c.drawText("建造房屋、升级城池、征收税赋、整备兵器", dp(20), dp(44), txt);
+        c.drawText("建造房屋、升级城池、点将任贤、整备兵器", dp(20), dp(44), txt);
 
         float sx = dp(16), sw = (W - dp(32) - dp(24)) / 4f;
         drawStatChip(c, sx, dp(54), sw, "金币", String.valueOf(coins), 0xFFFFC857);
@@ -1662,24 +1808,43 @@ public class GameView extends View {
         drawStatChip(c, sx + (sw + dp(8)) * 2, dp(54), sw, "民居", houses + " / " + MAX_HOUSE, 0xFF5CE1A0);
         drawStatChip(c, sx + (sw + dp(8)) * 3, dp(54), sw, "税赋", "+" + taxAmount() + " / 次", 0xFF8FD3FF);
 
-        boolean houseMax = houses >= MAX_HOUSE;
-        boolean houseOk = !houseMax && coins >= houseCost();
-        drawCityButton(c, cityButtons[0], "建造房屋",
-                houseMax ? "民居已满 " + houses + "/" + MAX_HOUSE : houseCost() + " 金 · 增加税赋与通关奖励", houseOk, 0xFF5CE1A0);
+        drawCityTab(c, cityTabRects[0], "内政建设", cityTab == 0);
+        drawCityTab(c, cityTabRects[1], "军备点将", cityTab == 1);
 
-        boolean cityMax = cityLevel >= MAX_CITY;
-        boolean cityOk = !cityMax && coins >= cityCost();
-        drawCityButton(c, cityButtons[1], "升级城池",
-                cityMax ? "城池已满级" : cityCost() + " 金 · 提升大营、军令与武器上限", cityOk, 0xFFE8B45A);
+        if (cityTab == 0) {
+            boolean houseMax = houses >= MAX_HOUSE;
+            boolean houseOk = !houseMax && coins >= houseCost();
+            drawCityButton(c, cityButtons[0], "建造房屋",
+                    houseMax ? "民居已满 " + houses + "/" + MAX_HOUSE : houseCost() + " 金 · 增加税赋与通关奖励", houseOk, 0xFF5CE1A0);
 
-        drawCityButton(c, cityButtons[2], "兵器坊",
-                "四类兵种武器升级 · 当前上限 Lv." + cityLevel, true, 0xFF8FD3FF);
+            boolean cityMax = cityLevel >= MAX_CITY;
+            boolean cityOk = !cityMax && coins >= cityCost();
+            drawCityButton(c, cityButtons[1], "升级城池",
+                    cityMax ? "城池已满级" : cityCost() + " 金 · 提升大营、军令与武器上限", cityOk, 0xFFE8B45A);
 
-        long now = System.currentTimeMillis();
-        long remain = 20 - (now - lastTax) / 1000;
-        boolean taxOk = remain <= 0;
-        drawCityButton(c, cityButtons[3], "征收税赋",
-                taxOk ? "+" + taxAmount() + " 金 · 20 秒冷却" : "冷却 " + remain + " 秒 · 民居越多税越高", taxOk, 0xFFFFC857);
+            drawCityButton(c, cityButtons[2], "兵器坊",
+                    "四类兵种武器升级 · 当前上限 Lv." + cityLevel, true, 0xFF8FD3FF);
+
+            long now = System.currentTimeMillis();
+            long remain = 20 - (now - lastTax) / 1000;
+            boolean taxOk = remain <= 0;
+            drawCityButton(c, cityButtons[3], "征收税赋",
+                    taxOk ? "+" + taxAmount() + " 金 · 20 秒冷却" : "冷却 " + remain + " 秒 · 民居越多税越高", taxOk, 0xFFFFC857);
+        } else {
+            for (int i = 0; i < MAX_GENERAL; i++) drawGeneralCard(c, i, generalRects[i]);
+
+            boolean wallMax = wallLevel >= MAX_WALL;
+            boolean wallOk = !wallMax && coins >= wallCost();
+            drawCityButton(c, wallRect, "加固城墙",
+                    wallMax ? "城墙已满级" : wallCost() + " 金 · 大营生命 +18%", wallOk, 0xFFE8B45A);
+
+            boolean towerMax = towerLevel >= MAX_TOWER;
+            boolean towerOk = !towerMax && coins >= towerCost();
+            drawCityButton(c, towerRect, "修建箭塔",
+                    towerMax ? "箭塔已满级" : towerCost() + " 金 · 自动射击敌军", towerOk, 0xFF5CE1A0);
+
+            drawDefInfo(c);
+        }
 
         p.setColor(0xEE18232E);
         c.drawRoundRect(cityBackRect, dp(12), dp(12), p);
@@ -1694,7 +1859,77 @@ public class GameView extends View {
 
         txt.setColor(0xFF6C7A90);
         txt.setTextSize(dp(7.5f));
-        c.drawText("v1.4.0 · 主城独立界面", dp(12), H - dp(6), txt);
+        c.drawText("v1.5.0 · 主城独立界面 / 点将台 / 城防", dp(12), H - dp(6), txt);
+        drawToastAt(c, H * 0.52f);
+    }
+
+    void drawCityTab(Canvas c, RectF r, String text, boolean active) {
+        p.setColor(active ? 0xEE24384A : 0xCC18232E);
+        c.drawRoundRect(r, dp(8), dp(8), p);
+        if (active) {
+            stroke.setColor(0xFFE8B45A);
+            stroke.setStrokeWidth(dp(1.2f));
+            c.drawRoundRect(r, dp(8), dp(8), stroke);
+        }
+        txt.setColor(active ? 0xFFFFE2AE : 0xFF8FA2BC);
+        txt.setTextSize(dp(9.5f));
+        txt.setTextAlign(Paint.Align.CENTER);
+        c.drawText(text, r.centerX(), r.centerY() + dp(3.2f), txt);
+        txt.setTextAlign(Paint.Align.LEFT);
+    }
+
+    void drawGeneralCard(Canvas c, int i, RectF r) {
+        boolean unlockedG = generalUnlocked[i];
+        boolean selected = general == i;
+        boolean afford = coins >= G_COST[i];
+        p.setColor(selected ? 0xEE2A3F4E : (unlockedG ? 0xEE1D2A36 : 0xCC18232E));
+        c.drawRoundRect(r, dp(10), dp(10), p);
+        p.setColor((G_ACCENT[i] & 0x22FFFFFF));
+        c.drawRoundRect(r, dp(10), dp(10), p);
+        stroke.setColor(selected ? G_ACCENT[i] : (unlockedG ? 0x888FD3FF : 0x44FFFFFF));
+        stroke.setStrokeWidth(dp(selected ? 1.6f : 1));
+        c.drawRoundRect(r, dp(10), dp(10), stroke);
+
+        txt.setTextAlign(Paint.Align.LEFT);
+        txt.setColor(selected ? 0xFFFFFFFF : (unlockedG ? 0xFFF2E3C6 : 0xFF8FA2BC));
+        txt.setTextSize(dp(10.5f));
+        c.drawText(G_NAME[i], r.left + dp(9), r.top + dp(17), txt);
+        txt.setColor(0xFF8FA2BC);
+        txt.setTextSize(dp(6.8f));
+        c.drawText(G_DESC[i], r.left + dp(9), r.top + dp(32), txt);
+
+        if (selected) {
+            txt.setColor(0xFF5CE1A0);
+            c.drawText("出战中 · 已生效", r.left + dp(9), r.top + dp(49), txt);
+        } else if (unlockedG) {
+            txt.setColor(0xFF8FD3FF);
+            c.drawText("已解锁 · 点选出战", r.left + dp(9), r.top + dp(49), txt);
+        } else {
+            txt.setColor(afford ? 0xFFFFC857 : 0xFF6E7580);
+            c.drawText(G_COST[i] + " 金 · 点击解锁", r.left + dp(9), r.top + dp(49), txt);
+        }
+        if (selected) {
+            p.setColor(0x33E8B45A);
+            c.drawCircle(r.right - dp(15), r.top + dp(15), dp(5), p);
+        }
+    }
+
+    void drawDefInfo(Canvas c) {
+        p.setColor(0xCC0B1118);
+        c.drawRoundRect(defInfoRect, dp(10), dp(10), p);
+        stroke.setColor(0x44FFFFFF);
+        stroke.setStrokeWidth(dp(0.8f));
+        c.drawRoundRect(defInfoRect, dp(10), dp(10), stroke);
+        txt.setTextAlign(Paint.Align.LEFT);
+        txt.setColor(0xFF8FA2BC);
+        txt.setTextSize(dp(7));
+        c.drawText("城防概览", defInfoRect.left + dp(9), defInfoRect.top + dp(13), txt);
+        txt.setColor(0xFFF2E3C6);
+        txt.setTextSize(dp(8));
+        c.drawText("城墙 Lv." + wallLevel + "  大营 +" + (int) (wallBonus() * 100) + "%",
+                defInfoRect.left + dp(9), defInfoRect.top + dp(28), txt);
+        c.drawText("箭塔 Lv." + towerLevel + "  伤害 " + (int) towerDamage(),
+                defInfoRect.left + dp(9), defInfoRect.top + dp(42), txt);
     }
 
     void drawStatChip(Canvas c, float x, float y, float w, String label, String value, int accent) {
@@ -1713,6 +1948,12 @@ public class GameView extends View {
         txt.setColor(accent);
         txt.setTextSize(dp(10.5f));
         c.drawText(value, x + dp(9), y + dp(30), txt);
+    }
+
+    String starText(int n) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 3; i++) b.append(i < n ? "★" : "☆");
+        return b.toString();
     }
 
     void drawCityButton(Canvas c, RectF r, String title, String sub, boolean enabled, int accent) {
@@ -1842,6 +2083,11 @@ public class GameView extends View {
         txt.setColor(0xFFB9C7D6);
         c.drawText(win ? "第" + level + "关 · " + LEVEL_NAME[level - 1] + " 完成"
                 : "敌军突破防线，再整旗鼓", W / 2f, H * 0.36f + dp(22), txt);
+        if (win) {
+            txt.setTextSize(dp(15));
+            txt.setColor(0xFFFFC857);
+            c.drawText(starText(stars[level - 1]), W / 2f, H * 0.36f + dp(42), txt);
+        }
 
         float by = H * 0.84f - dp(106);
         if (win && level < MAX_LEVEL) drawWideButton(c, "进入下一关", by, true);
@@ -1886,6 +2132,49 @@ public class GameView extends View {
         saveProgress();
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         invalidate();
+    }
+
+    void selectGeneral(int i) {
+        if (generalUnlocked[i]) {
+            if (general == i) return;
+            general = i;
+            saveProgress();
+            showToast("已任命 " + G_NAME[i]);
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            return;
+        }
+        if (coins < G_COST[i]) {
+            showToast("金币不足，需 " + G_COST[i]);
+            return;
+        }
+        coins -= G_COST[i];
+        generalUnlocked[i] = true;
+        general = i;
+        saveProgress();
+        showToast("解锁并任命 " + G_NAME[i]);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    void upgradeWall() {
+        if (wallLevel >= MAX_WALL) { showToast("城墙已满级"); return; }
+        int cost = wallCost();
+        if (coins < cost) { showToast("金币不足，需 " + cost); return; }
+        coins -= cost;
+        wallLevel++;
+        saveProgress();
+        showToast("城墙升至 Lv." + wallLevel);
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    void upgradeTower() {
+        if (towerLevel >= MAX_TOWER) { showToast("箭塔已满级"); return; }
+        int cost = towerCost();
+        if (coins < cost) { showToast("金币不足，需 " + cost); return; }
+        coins -= cost;
+        towerLevel++;
+        saveProgress();
+        showToast("箭塔升至 Lv." + towerLevel);
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
     }
 
     void collectTax() {
@@ -1950,7 +2239,7 @@ public class GameView extends View {
                     return true;
                 }
             }
-            if (cityEntryRect.contains(x, y)) { state = CITY; invalidate(); return true; }
+            if (cityEntryRect.contains(x, y)) { cityTab = 0; state = CITY; invalidate(); return true; }
             if (startRect.contains(x, y) && selectedLevel <= unlocked) {
                 startLevel(selectedLevel);
                 return true;
@@ -1959,10 +2248,20 @@ public class GameView extends View {
         }
 
         if (state == CITY) {
-            if (cityButtons[0].contains(x, y)) { buildHouse(); return true; }
-            if (cityButtons[1].contains(x, y)) { upgradeCity(); return true; }
-            if (cityButtons[2].contains(x, y)) { state = ARMORY; invalidate(); return true; }
-            if (cityButtons[3].contains(x, y)) { collectTax(); return true; }
+            if (cityTabRects[0].contains(x, y)) { cityTab = 0; invalidate(); return true; }
+            if (cityTabRects[1].contains(x, y)) { cityTab = 1; invalidate(); return true; }
+            if (cityTab == 0) {
+                if (cityButtons[0].contains(x, y)) { buildHouse(); return true; }
+                if (cityButtons[1].contains(x, y)) { upgradeCity(); return true; }
+                if (cityButtons[2].contains(x, y)) { state = ARMORY; invalidate(); return true; }
+                if (cityButtons[3].contains(x, y)) { collectTax(); return true; }
+            } else {
+                for (int i = 0; i < MAX_GENERAL; i++) {
+                    if (generalRects[i].contains(x, y)) { selectGeneral(i); return true; }
+                }
+                if (wallRect.contains(x, y)) { upgradeWall(); return true; }
+                if (towerRect.contains(x, y)) { upgradeTower(); return true; }
+            }
             if (cityBackRect.contains(x, y)) { state = MENU; invalidate(); return true; }
             return true;
         }

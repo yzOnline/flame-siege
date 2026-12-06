@@ -8,23 +8,16 @@ android {
         applicationId "com.nebula.siege"
         minSdk 24
         targetSdk 33
-        versionCode 7
-        versionName "1.5.1"
+        versionCode 8
+        versionName "1.6.0"
     }
     buildTypes {
-        release {
-            minifyEnabled false
-        }
-        debug {
-            debuggable true
-        }
+        release { minifyEnabled false }
+        debug { debuggable true }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    lint {
-        abortOnError false
-        checkReleaseBuilds false
-    }
+    lint { abortOnError false; checkReleaseBuilds false }
 }

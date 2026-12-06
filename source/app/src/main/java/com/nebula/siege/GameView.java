@@ -61,7 +61,8 @@ public class GameView extends View {
     float gateX, campX, gateMax, gateHp, campMax, campHp;
     float placeMinX, placeMaxX;
     float food, foodMax = 100, foodRegen = 7.2f;
-    float spawnTimer, towerTimer, abilityCd, buffCd, buffTimer, shake, flash;
+    float spawnTimer, towerTimer, abilityCd, buffCd, buffTimer, skillCd, skillTimer, shieldTimer, chargeTimer, shake, flash;
+    int battleSpeed = 1;
     float time, cloudT, gateHitT, campHitT, laneFlash;
     int level = 1, wave, maxWaves, unlocked = 1;
     int coins = 800, cityLevel = 1, houses = 0, selectedLevel = 1;
@@ -106,6 +107,8 @@ public class GameView extends View {
     final RectF[] generalRects = new RectF[MAX_GENERAL];
     RectF wallRect = new RectF();
     RectF towerRect = new RectF();
+    RectF skillRect = new RectF();
+    RectF speedRect = new RectF();
     RectF defInfoRect = new RectF();
 
     SharedPreferences prefs;
@@ -215,6 +218,11 @@ public class GameView extends View {
         abilityCd = 0;
         buffCd = 0;
         buffTimer = 0;
+        skillCd = 0;
+        skillTimer = 0;
+        shieldTimer = 0;
+        chargeTimer = 0;
+        battleSpeed = 1;
         shake = 0;
         flash = 0;
         gateHitT = 0;
@@ -289,6 +297,8 @@ public class GameView extends View {
         abilityRect.set(W - dp(206), panelY - dp(37), W - dp(106), panelY - dp(7));
         buffRect.set(W - dp(308), panelY - dp(37), W - dp(210), panelY - dp(7));
         pauseRect.set(W - dp(50), dp(12), W - dp(14), dp(48));
+        speedRect.set(W - dp(104), dp(12), W - dp(60), dp(48));
+        skillRect.set(W - dp(402), panelY - dp(37), W - dp(312), panelY - dp(7));
 
         menuLeftW = Math.min(dp(220), W * 0.33f);
         float leftX = dp(10);
@@ -355,7 +365,7 @@ public class GameView extends View {
         float dt = Math.min(0.05f, Math.max(0f, (now - lastFrame) / 1000f));
         lastFrame = now;
         cloudT += dt;
-        if (state == PLAY) update(dt);
+        if (state == PLAY) update(dt * battleSpeed);
         updateVisuals(dt);
         if (state == MENU || state == ARMORY) {
             drawCityBackdrop(c);
@@ -379,6 +389,10 @@ public class GameView extends View {
         abilityCd = Math.max(0, abilityCd - dt);
         buffCd = Math.max(0, buffCd - dt);
         buffTimer = Math.max(0, buffTimer - dt);
+        skillCd = Math.max(0, skillCd - dt);
+        skillTimer = Math.max(0, skillTimer - dt);
+        shieldTimer = Math.max(0, shieldTimer - dt);
+        chargeTimer = Math.max(0, chargeTimer - dt);
         cardFlash = Math.max(0, cardFlash - dt);
         gateHitT = Math.max(0, gateHitT - dt);
         campHitT = Math.max(0, campHitT - dt);
@@ -553,7 +567,7 @@ public class GameView extends View {
         float dy = ty - u.y;
         float d = (float) Math.hypot(dx, dy);
         if (d < 0.001f) return;
-        float step = u.speed * dt;
+        float step = u.speed * dt * (u.side == PLAYER && chargeTimer > 0 ? 1.6f : 1f);
         u.x += dx / d * step;
         u.y += dy / d * step;
         u.x = Math.max(campX + dp(10), Math.min(gateX - dp(4), u.x));
@@ -561,7 +575,7 @@ public class GameView extends View {
     }
 
     void attackUnit(Unit u, Unit target) {
-        float dmg = u.atk * (u.side == PLAYER && buffTimer > 0 ? 1.5f : 1f);
+        float dmg = u.atk * (u.side == PLAYER && buffTimer > 0 ? 1.5f : 1f) * (u.side == PLAYER && chargeTimer > 0 ? 1.25f : 1f);
         if (u.type == ARCHER) {
             effects.add(new Effect(1, u.x + (u.side == PLAYER ? dp(8) : -dp(8)), u.y - dp(9), target.x, target.y - dp(5), 0.2f, 0));
             damageUnit(target, dmg);
@@ -601,6 +615,7 @@ public class GameView extends View {
 
     void damageUnit(Unit u, float dmg) {
         if (u.dead) return;
+        if (u.side == PLAYER && shieldTimer > 0) dmg *= 0.7f;
         u.hp -= dmg;
         u.hitFlash = 0.16f;
         floats.add(new FloatText(u.x, u.y - dp(25), "-" + (int) dmg,
@@ -643,6 +658,49 @@ public class GameView extends View {
         flash = 1;
         shake = dp(7);
         sparks(gateX, laneY[1], 24, 0xFFE85A2A);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    String skillName() {
+        if (general == 0) return "铁壁";
+        if (general == 1) return "火箭";
+        if (general == 2) return "冲锋";
+        return "主将";
+    }
+
+    String skillDesc() {
+        if (general == 0) return "全军减伤30% 8s + 大营回血";
+        if (general == 1) return "火箭雨 全场敌军重创";
+        if (general == 2) return "全军移速+60% 攻击+25% 8s";
+        return "先到点将台任命主将";
+    }
+
+    void castSkill() {
+        if (state != PLAY) return;
+        if (general < 0) { showToast("先到点将台任命主将"); return; }
+        if (skillCd > 0) { showToast("主将技能冷却中"); return; }
+        if (general == 0) {
+            shieldTimer = 8;
+            skillTimer = 8;
+            for (Unit u : units) if (u.side == PLAYER && !u.dead) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25f);
+            campHp = Math.min(campMax, campHp + campMax * 0.08f);
+            effects.add(new Effect(2, campX, laneY[1], campX, laneY[1], 0.6f, dp(96)));
+            sparks(campX, laneY[1], 22, 0xFF5CE1A0);
+        } else if (general == 1) {
+            for (Unit u : units) if (u.side != PLAYER && !u.dead) damageUnit(u, 62);
+            for (int i = 0; i < 3; i++) {
+                effects.add(new Effect(2, gateX - dp(70), laneY[i], gateX - dp(70), laneY[i], 0.55f, dp(110)));
+                sparks(gateX - dp(70), laneY[i], 18, 0xFFFF8A32);
+            }
+            flash = 1;
+            shake = dp(6);
+        } else {
+            chargeTimer = 8;
+            skillTimer = 8;
+            effects.add(new Effect(2, campX, laneY[1], campX, laneY[1], 0.5f, dp(86)));
+            sparks(campX, laneY[1], 26, 0xFF8FD3FF);
+        }
+        skillCd = 30;
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     }
 
@@ -850,6 +908,8 @@ public class GameView extends View {
             c.drawCircle(x, laneY[1] + dp(12) - (i % 3) * dp(7), dp(4 + i % 4), p);
         }
 
+        drawFieldDecor(c);
+
         for (int i = 0; i < 38; i++) {
             float x = (i * 29 + 7) % W;
             float y = fieldTop + dp(54) + ((i * 17) % Math.max(1, (int) (fieldBottom - fieldTop - dp(58))));
@@ -869,6 +929,57 @@ public class GameView extends View {
 
         drawCastle(c);
         drawCamp(c);
+        // 轻微暗角，突出战场中心
+        p.setShader(new RadialGradient(W * 0.5f, (fieldTop + fieldBottom) / 2f, W * 0.62f,
+                new int[]{0x00000000, 0x00000000, 0x44000000}, new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, fieldTop, W, fieldBottom, p);
+        p.setShader(null);
+    }
+
+    void drawFieldDecor(Canvas c) {
+        int seed = level * 37;
+        float fy = fieldBottom - fieldTop;
+        // 土地深浅斑块
+        for (int i = 0; i < 7; i++) {
+            float cx = W * ((i * 0.17f + 0.05f + (seed % 7) * 0.01f) % 1f);
+            float cy = fieldTop + fy * (0.18f + ((i * 37 + seed) % 70) / 100f);
+            float rw = dp(46 + (i * 13) % 40), rh = dp(12 + (i * 9) % 12);
+            p.setColor(i % 2 == 0 ? 0x225E4630 : 0x1A2A2118);
+            c.drawOval(new RectF(cx - rw, cy - rh, cx + rw, cy + rh), p);
+        }
+        // 碎石
+        p.setColor(0x33C9B894);
+        for (int i = 0; i < 12; i++) {
+            float x = W * ((i * 0.083f + 0.03f) % 1f);
+            float y = fieldTop + fy * (0.2f + ((i * 29 + seed) % 65) / 100f);
+            c.drawOval(new RectF(x - dp(5 + i % 3), y - dp(2.5f), x + dp(4 + i % 4), y + dp(2.5f)), p);
+        }
+        p.setColor(0x225A4A34);
+        for (int i = 0; i < 5; i++) {
+            float x = W * ((i * 0.2f + 0.12f) % 1f);
+            float y = fieldTop + fy * (0.52f + ((i * 11) % 30) / 100f);
+            c.drawCircle(x, y, dp(10 + i % 4), p);
+        }
+        // 草丛
+        for (int i = 0; i < 26; i++) {
+            float x = W * ((i * 0.038f + 0.02f) % 1f);
+            float y = fieldTop + fy * (0.12f + ((i * 41 + seed) % 78) / 100f);
+            p.setColor(i % 4 == 0 ? 0x3379A05C : 0x224E7A46);
+            c.drawLine(x, y, x - dp(3), y - dp(7 + i % 4), p);
+            c.drawLine(x, y, x + dp(2), y - dp(9 + i % 3), p);
+            c.drawLine(x, y, x + dp(6), y - dp(5 + i % 3), p);
+        }
+        // 阳光光束
+        p.setShader(new LinearGradient(0, 0, W * 0.45f, fieldBottom,
+                new int[]{0x18FFE1A8, 0x00000000}, null, Shader.TileMode.CLAMP));
+        path.reset();
+        path.moveTo(W * 0.30f, 0);
+        path.lineTo(W * 0.52f, 0);
+        path.lineTo(W * 0.10f, fieldBottom);
+        path.lineTo(-W * 0.05f, fieldBottom);
+        path.close();
+        c.drawPath(path, p);
+        p.setShader(null);
     }
 
     void drawCastle(Canvas c) {
@@ -1128,8 +1239,10 @@ public class GameView extends View {
         float x = u.x, y = u.y;
         int dir = u.side == PLAYER ? 1 : -1;
         int era = eraOf(level);
-        p.setColor(0x44000000);
-        c.drawOval(new RectF(x - s / 2, y - dp(2), x + s / 2, y + dp(5)), p);
+        p.setShader(new RadialGradient(x, y + dp(1), s * 0.55f, new int[]{0x55000000, 0x22000000, 0x00000000},
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        c.drawOval(new RectF(x - s * 0.58f, y - dp(4), x + s * 0.58f, y + dp(6)), p);
+        p.setShader(null);
         if (era == 5) {
             p.setColor(0x337CFFB2);
             c.drawCircle(x, y - s * 0.42f, s * 0.82f, p);
@@ -1538,7 +1651,32 @@ public class GameView extends View {
         c.drawCircle(buffRect.left + dp(17), buffRect.centerY(), dp(6), p);
         txt.setColor(drumReady ? 0xFFF2E3C6 : 0xFF8B8F98);
         c.drawText(buffCd > 0 ? "擂鼓 " + (int) Math.ceil(buffCd) + "s" : "擂鼓 30", buffRect.centerX() + dp(7), buffRect.centerY() + dp(3), txt);
+        boolean skillReady = general >= 0 && skillCd <= 0;
+        p.setColor(skillReady ? 0xEE20343E : 0x88303640);
+        c.drawRoundRect(skillRect, dp(14), dp(14), p);
+        p.setColor(skillReady ? 0xFFE8B45A : 0x66E8B45A);
+        c.drawCircle(skillRect.left + dp(17), skillRect.centerY(), dp(6), p);
+        txt.setColor(skillReady ? 0xFFF2E3C6 : 0xFF8B8F98);
+        txt.setTextSize(dp(9));
+        txt.setTextAlign(Paint.Align.CENTER);
+        c.drawText(general < 0 ? "未任命" : (skillCd > 0 ? skillName() + " " + (int) Math.ceil(skillCd) + "s" : skillName() + "技"),
+                skillRect.centerX() + dp(7), skillRect.centerY() + dp(3), txt);
+
+        p.setColor(0x22303848);
+        c.drawRoundRect(speedRect, dp(10), dp(10), p);
+        txt.setColor(battleSpeed == 2 ? 0xFFFFC857 : 0xFF8FA2BC);
+        txt.setTextSize(dp(9));
+        c.drawText(battleSpeed + "×", speedRect.centerX(), speedRect.centerY() + dp(3), txt);
         txt.setTextAlign(Paint.Align.LEFT);
+
+        if (skillTimer > 0) {
+            String st = general == 0 ? "铁壁 · 减伤30%" : (general == 2 ? "冲锋 · 移速+60%" : "火箭 · 灼烧中");
+            txt.setColor(0xFF8FD3FF);
+            txt.setTextSize(dp(8.5f));
+            txt.setTextAlign(Paint.Align.CENTER);
+            c.drawText(st + "  " + (int) Math.ceil(skillTimer) + "s", W / 2f, dp(40), txt);
+            txt.setTextAlign(Paint.Align.LEFT);
+        }
 
         if (buffTimer > 0) {
             txt.setColor(0xFFFFD166);
@@ -1880,7 +2018,7 @@ public class GameView extends View {
 
         txt.setColor(0xFF6C7A90);
         txt.setTextSize(dp(7.5f));
-        c.drawText("v1.5.1 · 弹窗升级 / 无路线标记", dp(12), H - dp(6), txt);
+        c.drawText("v1.6.0 · 主将技能 / 精美战场", dp(12), H - dp(6), txt);
     }
 
     void drawCityTab(Canvas c, RectF r, String text, boolean active) {
@@ -2241,6 +2379,8 @@ public class GameView extends View {
             if (pauseRect.contains(x, y)) { state = PAUSED; invalidate(); return true; }
             if (abilityRect.contains(x, y)) { castFire(); invalidate(); return true; }
             if (buffRect.contains(x, y)) { castDrum(); invalidate(); return true; }
+            if (skillRect.contains(x, y)) { castSkill(); invalidate(); return true; }
+            if (speedRect.contains(x, y)) { battleSpeed = battleSpeed == 1 ? 2 : 1; invalidate(); return true; }
             for (int i = 0; i < 4; i++) {
                 if (cards[i].contains(x, y)) { beginDrag(i, x, y); return true; }
             }

@@ -10,6 +10,7 @@ Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不
 
 - 最新 APK：[FlameSiege-1.4.0.apk](releases/1.4.0/FlameSiege-1.4.0.apk)
 - 最新源码：[FlameSiege-1.4.0-source.zip](releases/1.4.0/FlameSiege-1.4.0-source.zip)
+- 可浏览源码：[source/](source/)
 
 ## 版本历史
 
@@ -21,7 +22,7 @@ Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不
 | 1.1.0 | [APK](releases/1.1.0/FlameSiege-1.1.0.apk) | [源码](releases/1.1.0/FlameSiege-1.1.0-source.zip) | 横屏改版：战场改为左营右城，重绘天空、远山、城墙、城门、单位与弹道。 |
 | 1.0.0 | [APK](releases/1.0.0/FlameSiege-1.0.0.apk) | [源码](releases/1.0.0/FlameSiege-1.0.0-source.zip) | 竖屏初版：上下对攻、三路线、四兵种、城门/大营血量与波次。 |
 
-所有历史版本的 APK 与源码都保留在 `releases/`，不会被新版本覆盖。
+所有历史版本的 APK 与源码都保留在 `releases/`，不会被新版本覆盖；当前 1.4.0 源码同时放在 `source/` 便于直接浏览。
 
 ## 1.4.0 更新
 

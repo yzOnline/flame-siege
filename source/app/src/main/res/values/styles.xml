@@ -1,0 +1,11 @@
+<resources>
+    <style name="SiegeTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorAccent">#E8B45A</item>
+        <item name="android:navigationBarColor">#0D1117</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">#0D1117</item>
+    </style>
+</resources>

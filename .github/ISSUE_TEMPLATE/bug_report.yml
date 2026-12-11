@@ -1,0 +1,32 @@
+name: Bug 反馈
+description: 游戏闪退、点不动、数值异常、画面错位
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 游戏版本
+      placeholder: 例如 1.7.1（设置或关于里可看）
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 机型与系统
+      placeholder: 例如 红米 Note 12 / Android 13
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: 1. 打开主菜单 2. 点第 3 关 3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果与实际结果
+    validations:
+      required: true

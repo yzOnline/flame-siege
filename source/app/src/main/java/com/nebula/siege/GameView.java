@@ -19,7 +19,7 @@ public class GameView extends View {
     static final int PLAYER = 0, ENEMY = 1;
     static final int SWORD = 0, ARCHER = 1, RAM = 2, CATAPULT = 3;
     static final int MENU = 0, PLAY = 1, PAUSED = 2, WIN = 3, LOSE = 4, ARMORY = 5;
-    static final int MAX_LEVEL = 12, MAX_CITY = 5, MAX_HOUSE = 12, MAX_WEAPON = 5;
+    static final int MAX_LEVEL = 16, MAX_CITY = 5, MAX_HOUSE = 12, MAX_WEAPON = 5;
     static final int MAX_WALL = 5, MAX_TOWER = 5, MAX_GENERAL = 3;
     static final String[] G_NAME = {"铁壁将军", "神机军师", "疾风校尉"};
     static final String[] G_DESC = {"大营与士兵更耐打", "远程与破门伤害更高", "行军更快、军令恢复更快"};
@@ -42,8 +42,15 @@ public class GameView extends View {
     static final float[] T_ATK = {10, 13, 34, 28};
     static final float[] T_RANGE = {30, 150, 32, 230};
     static final float[] T_INTERVAL = {0.8f, 1.35f, 1.15f, 2.6f};
-    static final String[] LEVEL_NAME = {"破门", "夺隘", "陷城", "火药", "铁流", "钢甲", "雷霆", "终局", "铁壁", "雷海", "天穹", "星门"};
-    static final String[] LEVEL_ERA = {"冷兵器", "冷兵器", "冷兵器", "火器", "火器", "机械化", "现代", "未来", "现代", "未来", "星海", "星海"};
+    static final String[] LEVEL_NAME = {"破门", "夺隘", "陷城", "火药", "铁流", "钢甲", "雷霆", "终局", "铁壁", "雷海", "天穹", "星门", "陨星", "熔核", "虚空", "终焉"};
+    static final String[] LEVEL_ERA = {"冷兵器", "冷兵器", "冷兵器", "火器", "火器", "机械化", "现代", "未来", "现代", "未来", "星海", "星海", "星海", "星海", "星海", "星海"};
+    static final int[] SKY_TOP = {0xFF0B1422, 0xFF141A22, 0xFF10161F, 0xFF0D1420, 0xFF0C101E, 0xFF0A0E1C};
+    static final int[] SKY_MID = {0xFF2C3142, 0xFF33302C, 0xFF2A3038, 0xFF23303C, 0xFF22283C, 0xFF1B2340};
+    static final int[] SKY_LOW = {0xFF7A4A3A, 0xFF7A5436, 0xFF6A5040, 0xFF4E5460, 0xFF4A4066, 0xFF3A2E62};
+    static final int[] SKY_SUN = {0xFFD08A59, 0xFFD9A15C, 0xFFC9B07A, 0xFFB9C4D0, 0xFFAE9AE0, 0xFFB9A6FF};
+    static final int[] FAR_HILL = {0x99353B4A, 0x993C3A34, 0x99363C42, 0x9938444E, 0x99413A56, 0x993B3460};
+    static final int[] NEAR_HILL = {0xCC242A36, 0xCC2B2822, 0xCC262C33, 0xCC27313C, 0xCC2E2840, 0xCC2A2348};
+
     static final float[] ERA_HP = {1f, 1.08f, 1.18f, 1.30f, 1.44f, 1.60f};
     static final float[] ERA_ATK = {1f, 1.06f, 1.14f, 1.24f, 1.36f, 1.50f};
 
@@ -63,6 +70,10 @@ public class GameView extends View {
     float food, foodMax = 100, foodRegen = 7.2f;
     float spawnTimer, towerTimer, abilityCd, buffCd, buffTimer, skillCd, skillTimer, shieldTimer, chargeTimer, shake, flash;
     int battleSpeed = 1;
+    float morale, introT, speedBonusGold, bossWarn;
+    String waveBanner = "";
+    float waveBannerT;
+    float bestMorale;
     float time, cloudT, gateHitT, campHitT, laneFlash;
     int level = 1, wave, maxWaves, unlocked = 1;
     int coins = 800, cityLevel = 1, houses = 0, selectedLevel = 1;
@@ -115,7 +126,7 @@ public class GameView extends View {
 
     static final class Unit {
         int side, type;
-        float x, y, hp, maxHp, speed, atk, range, interval, cd, anim, hitFlash;
+        float x, y, hp, maxHp, speed, atk, range, interval, cd, anim, hitFlash, swing;
         boolean dead, boss;
         Unit(int s, int t) { side = s; type = t; }
     }
@@ -223,6 +234,13 @@ public class GameView extends View {
         shieldTimer = 0;
         chargeTimer = 0;
         battleSpeed = 1;
+        morale = 0;
+        bestMorale = 0;
+        introT = 2.6f;
+        speedBonusGold = 0;
+        bossWarn = 0;
+        waveBanner = "";
+        waveBannerT = 0;
         shake = 0;
         flash = 0;
         gateHitT = 0;
@@ -374,6 +392,8 @@ public class GameView extends View {
         } else {
             drawScene(c);
             drawHud(c);
+            drawWaveBanner(c);
+            drawIntro(c);
             if (state == PAUSED) drawPause(c);
             else if (state == WIN) drawResult(c, true);
             else if (state == LOSE) drawResult(c, false);
@@ -397,6 +417,11 @@ public class GameView extends View {
         gateHitT = Math.max(0, gateHitT - dt);
         campHitT = Math.max(0, campHitT - dt);
         laneFlash = Math.max(0, laneFlash - dt);
+        introT = Math.max(0, introT - dt);
+        bossWarn = Math.max(0, bossWarn - dt);
+        waveBannerT = Math.max(0, waveBannerT - dt);
+        morale = Math.max(0, morale - 2.2f * dt);
+        bestMorale = Math.max(bestMorale, morale);
 
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
@@ -422,7 +447,9 @@ public class GameView extends View {
             unlocked = Math.max(unlocked, Math.min(MAX_LEVEL, level + 1));
             int earnedStars = campHp >= campMax * 0.8f ? 3 : (campHp >= campMax * 0.5f ? 2 : 1);
             stars[level - 1] = Math.max(stars[level - 1], earnedStars);
-            coins += winReward() + earnedStars * 60 + bossBonus;
+            float par = 95f + level * 7f;
+            speedBonusGold = time <= par ? 120 + level * 20 : 0;
+            coins += winReward() + earnedStars * 60 + bossBonus + (int) speedBonusGold;
             selectedLevel = Math.min(unlocked, level + 1);
             saveProgress();
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -459,6 +486,8 @@ public class GameView extends View {
     }
 
     void spawnWave() {
+        waveBanner = wave + 1 >= maxWaves ? "最终波 · 敌将出击" : "第 " + (wave + 1) + " 波";
+        waveBannerT = 1.6f;
         int era = eraOf(level);
         boolean finalWave = wave >= maxWaves - 1;
         int n = 2 + Math.min(level, 3) + (wave % 2);
@@ -479,6 +508,7 @@ public class GameView extends View {
             u.cd = 0.5f;
             if (finalWave && i == n - 1) {
                 u.boss = true;
+                bossWarn = 2.4f;
                 u.maxHp *= 2.4f;
                 u.hp = u.maxHp;
                 u.atk *= 1.25f;
@@ -527,6 +557,7 @@ public class GameView extends View {
         u.anim += dt;
         u.cd -= dt;
         u.hitFlash = Math.max(0, u.hitFlash - dt);
+        u.swing = Math.max(0, u.swing - dt);
         Unit target = nearestEnemy(u);
         if (target != null) {
             float d = dist(u.x, u.y, target.x, target.y);
@@ -575,7 +606,9 @@ public class GameView extends View {
     }
 
     void attackUnit(Unit u, Unit target) {
-        float dmg = u.atk * (u.side == PLAYER && buffTimer > 0 ? 1.5f : 1f) * (u.side == PLAYER && chargeTimer > 0 ? 1.25f : 1f);
+        float dmg = u.atk * (u.side == PLAYER && buffTimer > 0 ? 1.5f : 1f) * (u.side == PLAYER && chargeTimer > 0 ? 1.25f : 1f)
+                * (u.side == PLAYER ? 1f + morale / 100f * 0.25f : 1f);
+        u.swing = 0.22f;
         if (u.type == ARCHER) {
             effects.add(new Effect(1, u.x + (u.side == PLAYER ? dp(8) : -dp(8)), u.y - dp(9), target.x, target.y - dp(5), 0.2f, 0));
             damageUnit(target, dmg);
@@ -622,6 +655,12 @@ public class GameView extends View {
                 u.side == PLAYER ? 0xFFD65A3A : 0xFFFFC857));
         if (u.hp <= 0) {
             u.dead = true;
+            if (u.side == ENEMY) {
+                morale = Math.min(100, morale + (u.boss ? 34 : 7));
+                bestMorale = Math.max(bestMorale, morale);
+            } else {
+                morale = Math.max(0, morale - 6);
+            }
             sparks(u.x, u.y - dp(6), u.boss ? 18 : 8, u.side == PLAYER ? 0xFF6FD6FF : 0xFFE36B4A);
             if (u.boss) {
                 bossBonus += 220;
@@ -857,15 +896,17 @@ public class GameView extends View {
     }
 
     void drawBattlefield(Canvas c) {
+        int era = eraOf(level);
+        int cTop = SKY_TOP[era], cMid = SKY_MID[era], cLow = SKY_LOW[era], cSun = SKY_SUN[era];
         p.setShader(new LinearGradient(0, 0, 0, fieldTop + dp(80),
-                new int[]{0xFF0B1422, 0xFF2C3142, 0xFF7A4A3A, 0xFFD08A59},
+                new int[]{cTop, cMid, cLow, cSun},
                 new float[]{0f, 0.45f, 0.78f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, fieldTop + dp(80), p);
         p.setShader(null);
 
-        p.setColor(0x22FFD58A);
+        p.setColor((cSun & 0x00FFFFFF) | 0x22000000);
         c.drawCircle(W * 0.62f, fieldTop + dp(18), dp(70), p);
-        p.setColor(0xFFFFD58A);
+        p.setColor(cSun);
         c.drawCircle(W * 0.62f, fieldTop + dp(18), dp(32), p);
 
         path.reset();
@@ -878,7 +919,7 @@ public class GameView extends View {
         path.lineTo(W, fieldBottom);
         path.lineTo(0, fieldBottom);
         path.close();
-        p.setColor(0x99353B4A);
+        p.setColor(FAR_HILL[era]);
         c.drawPath(path, p);
 
         path.reset();
@@ -890,7 +931,7 @@ public class GameView extends View {
         path.lineTo(W, fieldBottom);
         path.lineTo(0, fieldBottom);
         path.close();
-        p.setColor(0xCC242A36);
+        p.setColor(NEAR_HILL[era]);
         c.drawPath(path, p);
 
         rect.set(0, fieldTop + dp(38), W, H);
@@ -1034,15 +1075,35 @@ public class GameView extends View {
         for (int i = 0; i < 3; i++) c.drawCircle(doorL + dp(14) + i * dp(13), doorB - dp(28), dp(1.7f), p);
         p.setColor(0xFF24160D);
         c.drawRect((doorL + doorR) / 2f - dp(1), doorB - doorH + dp(3), (doorL + doorR) / 2f + dp(1), doorB, p);
-        if (gateHp < gateMax * 0.5f) {
+        float dmgRatio = 1f - Math.max(0, gateHp) / gateMax;
+        int cracks = dmgRatio > 0.75f ? 3 : (dmgRatio > 0.5f ? 2 : (dmgRatio > 0.28f ? 1 : 0));
+        for (int k = 0; k < cracks; k++) {
+            float ox = k * dp(11);
             path.reset();
-            path.moveTo(doorR - dp(7), doorB - doorH + dp(18));
-            path.lineTo(doorR - dp(14), doorB - dp(44));
-            path.lineTo(doorR - dp(5), doorB - dp(32));
-            path.lineTo(doorR - dp(15), doorB - dp(7));
+            path.moveTo(doorR - dp(7) - ox, doorB - doorH + dp(18 + k * 12));
+            path.lineTo(doorR - dp(14) - ox, doorB - dp(44 - k * 6));
+            path.lineTo(doorR - dp(5) - ox, doorB - dp(32 - k * 5));
+            path.lineTo(doorR - dp(15) - ox, doorB - dp(7 + k * 3));
             path.close();
             p.setColor(0xFF1B120C);
             c.drawPath(path, p);
+        }
+        if (dmgRatio > 0.62f) {
+            // 城墙崩口与碎石
+            p.setColor(0xCC2A2119);
+            path.reset();
+            path.moveTo(wallL + dp(4), wallT + dp(24));
+            path.lineTo(wallL + dp(26), wallT + dp(18));
+            path.lineTo(wallL + dp(22), wallT + dp(46));
+            path.lineTo(wallL + dp(6), wallT + dp(40));
+            path.close();
+            c.drawPath(path, p);
+            p.setColor(0xFF8A7A61);
+            for (int k = 0; k < 6; k++) {
+                float rx = wallL + dp(6 + (k * 17) % 44);
+                float ry = fieldBottom - dp(4 + (k * 7) % 16);
+                c.drawCircle(rx, ry, dp(1.6f + (k % 3) * 0.9f), p);
+            }
         }
 
         for (int i = 0; i < 2; i++) {
@@ -1179,6 +1240,24 @@ public class GameView extends View {
             c.drawLine(tx + dp(8), ty - dp(8), tx + dp(18), ty - dp(2), p);
         }
 
+        // 营寨木栅尖头
+        p.setColor(0xFF7B5E3E);
+        for (int i = 0; i < 6; i++) {
+            float x = dp(18 + i * 14);
+            path.reset();
+            path.moveTo(x, fieldTop + dp(18));
+            path.lineTo(x + dp(3), fieldTop + dp(10));
+            path.lineTo(x + dp(3), fieldTop + dp(18));
+            path.close();
+            c.drawPath(path, p);
+        }
+        // 营门
+        p.setColor(0xFF4C3A28);
+        c.drawRect(dp(12), fieldTop + dp(52), dp(20), fieldBottom - dp(20), p);
+        c.drawRect(dp(46), fieldTop + dp(52), dp(54), fieldBottom - dp(20), p);
+        p.setColor(0xFF6B5135);
+        c.drawRect(dp(12), fieldTop + dp(50), dp(54), fieldTop + dp(56), p);
+
         if (towerLevel > 0) drawDefenseTower(c, dp(14), fieldTop + dp(47));
 
         float fx = campX - dp(6), fy = laneY[1] + dp(16);
@@ -1191,14 +1270,18 @@ public class GameView extends View {
         p.setColor(0xFF6B5135);
         c.drawRect(fx - dp(12), fy + dp(2), fx + dp(12), fy + dp(5), p);
 
-        p.setColor(0xFF5CE1A0);
+        p.setColor(0xFF8FA2BC);
         c.drawRect(campX + dp(4), fieldTop + dp(12), campX + dp(7), fieldTop + dp(46), p);
+        float wave = (float) Math.sin(cloudT * 2.6f) * dp(3);
         path.reset();
         path.moveTo(campX + dp(7), fieldTop + dp(12));
-        path.lineTo(campX + dp(38), fieldTop + dp(18));
+        path.lineTo(campX + dp(38), fieldTop + dp(18) + wave);
         path.lineTo(campX + dp(7), fieldTop + dp(26));
         path.close();
+        p.setShader(new LinearGradient(campX + dp(7), fieldTop + dp(12), campX + dp(38), fieldTop + dp(26),
+                new int[]{0xFF5CE1A0, 0xFF2E8C6A}, null, Shader.TileMode.CLAMP));
         c.drawPath(path, p);
+        p.setShader(null);
 
         float bw = dp(120);
         rect.set(dp(14), dp(44), dp(14) + bw, dp(51));
@@ -1236,7 +1319,7 @@ public class GameView extends View {
     void drawUnit(Canvas c, Unit u) {
         float s = dp(u.type == RAM || u.type == CATAPULT ? 34 : 23);
         if (u.boss) s *= 1.35f;
-        float x = u.x, y = u.y;
+        float x = u.x + (u.side == PLAYER ? 1 : -1) * dp(2.4f) * (u.swing / 0.22f), y = u.y;
         int dir = u.side == PLAYER ? 1 : -1;
         int era = eraOf(level);
         p.setShader(new RadialGradient(x, y + dp(1), s * 0.55f, new int[]{0x55000000, 0x22000000, 0x00000000},
@@ -1554,6 +1637,40 @@ public class GameView extends View {
 
     // ------------------------------------------------------------------ hud
 
+    void drawWaveBanner(Canvas c) {
+        if (waveBannerT <= 0 || introT > 0) return;
+        float a = Math.min(1f, waveBannerT / 0.45f);
+        txt.setTextAlign(Paint.Align.CENTER);
+        txt.setTextSize(dp(12));
+        txt.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        txt.setColor((((int) (a * 255)) << 24) | (bossWarn > 0 ? 0xE36B4A : 0xE8B45A));
+        c.drawText(waveBanner, W * 0.5f, fieldTop + dp(26), txt);
+        txt.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        txt.setTextAlign(Paint.Align.LEFT);
+    }
+
+    void drawIntro(Canvas c) {
+        if (introT <= 0) return;
+        float a = Math.min(1f, introT / 0.6f) * Math.min(1f, (2.6f - introT) / 0.35f);
+        int alpha = (int) (a * 255);
+        rect.set(W * 0.5f - dp(190), fieldTop + dp(30), W * 0.5f + dp(190), fieldTop + dp(96));
+        p.setColor((((int) (a * 200)) << 24) | 0x0B1118);
+        c.drawRoundRect(rect, dp(12), dp(12), p);
+        stroke.setColor((((int) (a * 180)) << 24) | 0xE8B45A);
+        stroke.setStrokeWidth(dp(1));
+        c.drawRoundRect(rect, dp(12), dp(12), stroke);
+        txt.setTextAlign(Paint.Align.CENTER);
+        txt.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        txt.setColor((alpha << 24) | 0xE8B45A);
+        txt.setTextSize(dp(17));
+        c.drawText("第" + level + "关 · " + LEVEL_NAME[level - 1], W * 0.5f, fieldTop + dp(58), txt);
+        txt.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        txt.setColor((alpha << 24) | 0xB9C7D6);
+        txt.setTextSize(dp(8.5f));
+        c.drawText(LEVEL_ERA[level - 1] + "  ·  " + maxWaves + " 波敌军  ·  末波敌将", W * 0.5f, fieldTop + dp(78), txt);
+        txt.setTextAlign(Paint.Align.LEFT);
+    }
+
     void drawHud(Canvas c) {
         p.setColor(0xE60B1118);
         c.drawRect(0, 0, W, dp(58), p);
@@ -1568,6 +1685,15 @@ public class GameView extends View {
         txt.setColor(0xFFB9C7D6);
         txt.setTextSize(dp(8.5f));
         c.drawText("剩余波次 " + Math.max(0, maxWaves - wave), dp(14), dp(38), txt);
+        rect.set(dp(14), dp(44), dp(112), dp(49));
+        p.setColor(0x66000000);
+        c.drawRoundRect(rect, dp(2.5f), dp(2.5f), p);
+        rect.set(dp(14), dp(44), dp(14) + dp(98) * (morale / 100f), dp(49));
+        p.setColor(morale >= 70 ? 0xFFFFC857 : 0xFF5CE1A0);
+        c.drawRoundRect(rect, dp(2.5f), dp(2.5f), p);
+        txt.setColor(0xFF9FB0C4);
+        txt.setTextSize(dp(7));
+        c.drawText("士气 " + (int) morale + "%", dp(116), dp(49), txt);
 
         float barW = W * 0.34f, bx = W * 0.30f;
         txt.setColor(0xFFE7DED0);
@@ -2018,7 +2144,7 @@ public class GameView extends View {
 
         txt.setColor(0xFF6C7A90);
         txt.setTextSize(dp(7.5f));
-        c.drawText("v1.6.0 · 主将技能 / 精美战场", dp(12), H - dp(6), txt);
+        c.drawText("v1.7.0 · 十六关 / 士气 / 速攻", dp(12), H - dp(6), txt);
     }
 
     void drawCityTab(Canvas c, RectF r, String text, boolean active) {
@@ -2245,6 +2371,11 @@ public class GameView extends View {
             txt.setTextSize(dp(15));
             txt.setColor(0xFFFFC857);
             c.drawText(starText(stars[level - 1]), W / 2f, H * 0.36f + dp(42), txt);
+            txt.setTextSize(dp(8.5f));
+            txt.setColor(0xFFB9C7D6);
+            c.drawText("用时 " + (int) time + "s · 士气峰值 " + (int) bestMorale + "%"
+                            + (speedBonusGold > 0 ? " · 速攻 +" + (int) speedBonusGold + " 金" : ""),
+                    W / 2f, H * 0.36f + dp(60), txt);
         }
 
         float by = H * 0.84f - dp(106);

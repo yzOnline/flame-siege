@@ -2,21 +2,21 @@
 
 Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不依赖外部图片、不联网，安装即可玩。
 
-当前版本：**1.6.0（最终版 · 主将技能 / 精美战场）**
+当前版本：**1.7.0（十六关 · 士气与速攻）**
 
 ![icon](artwork/icon-512.png)
 
 ## 下载
 
-- 最新 APK：[FlameSiege-1.6.0.apk](releases/1.6.0/FlameSiege-1.6.0.apk)
-- 最新源码：[FlameSiege-1.6.0-source.zip](releases/1.6.0/FlameSiege-1.6.0-source.zip)
+- 最新 APK：[FlameSiege-1.6.0.apk](releases/1.7.0/FlameSiege-1.7.0.apk)
+- 最新源码：[FlameSiege-1.6.0-source.zip](releases/1.7.0/FlameSiege-1.7.0-source.zip)
 - 可浏览源码：[source/](source/)
 
 ## 版本历史
 
 | 版本 | APK | 源码 | 主要内容 |
 | --- | --- | --- | --- |
-| 1.6.0 | [APK](releases/1.6.0/FlameSiege-1.6.0.apk) | [源码](releases/1.6.0/FlameSiege-1.6.0-source.zip) | 战场贴图与光影重绘；三名主将主动技能；1×/2× 战斗加速。最终版。 |
+| 1.6.0 | [APK](releases/1.7.0/FlameSiege-1.7.0.apk) | [源码](releases/1.7.0/FlameSiege-1.7.0-source.zip) | 战场贴图与光影重绘；三名主将主动技能；1×/2× 战斗加速。最终版。 |
 | 1.5.1 | [APK](releases/1.5.1/FlameSiege-1.5.1.apk) | [源码](releases/1.5.1/FlameSiege-1.5.1-source.zip) | 移除战场路线标记；升级改为主菜单左侧弹出面板，分页管理城池、房屋、点将。 |
 | 1.5.0 | [APK](releases/1.5.0/FlameSiege-1.5.0.apk) | [源码](releases/1.5.0/FlameSiege-1.5.0-source.zip) | 十二关 + 星海时代、点将台、城墙箭塔、关卡星级、敌将波次。 |
 | 1.4.0 | [APK](releases/1.4.0/FlameSiege-1.4.0.apk) | [源码](releases/1.4.0/FlameSiege-1.4.0-source.zip) | 独立主城界面 + 新图标。 |
@@ -26,6 +26,20 @@ Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不
 | 1.0.0 | [APK](releases/1.0.0/FlameSiege-1.0.0.apk) | [源码](releases/1.0.0/FlameSiege-1.0.0-source.zip) | 竖屏初版：上下对攻、三路线、四兵种、城门/大营血量与波次。 |
 
 所有历史版本的 APK 与源码都保留在 `releases/`，不会被新版本覆盖；当前源码同时放在 `source/` 便于直接浏览。
+
+## 1.7.0 更新
+
+### 精美贴图
+- 六时代天空/远山配色：冷兵器暖橙、火器土黄、机械化钢灰、未来冰蓝、星海紫金。
+- 城门耐久越低，裂纹越多，低于 38% 出现城墙崩口与碎石。
+- 营寨木栅尖头、营门、旗面渐变飘动、火把光晕。
+- 单位攻击前突，配软阴影与受击白闪。
+
+### 完善玩法
+- 新增 4 关：陨星、熔核、虚空、终焉（共 16 关）。
+- 士气：击杀 +7、敌将 +34，最高 100；全军攻击最多 +25%；我方阵亡 -6，平时缓慢回落。
+- 速攻奖励：在 95+关卡×7 秒内破门，额外 120+关卡×20 金。
+- 开场横幅显示关卡、时代、波次与敌将；每波开始提示，最终波提示敌将出击。
 
 ## 1.6.0 更新（最终版）
 

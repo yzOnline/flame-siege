@@ -1,5 +1,7 @@
 # 烽火攻城 · Flame Siege
 
+**简体中文** | [English](README.en.md)
+
 **一款不联网、不氪金、装完就能玩的 Android 横屏攻城策略游戏。**
 
 纯 Java + Canvas 手绘全部画面，没有图片资源包、没有广告 SDK、没有账号登录，也不需要网络权限。

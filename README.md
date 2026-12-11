@@ -2,21 +2,21 @@
 
 Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不依赖外部图片、不联网，安装即可玩。
 
-当前版本：**1.7.0（十六关 · 士气与速攻）**
+当前版本：**1.7.1（触控修复）**
 
 ![icon](artwork/icon-512.png)
 
 ## 下载
 
-- 最新 APK：[FlameSiege-1.6.0.apk](releases/1.7.0/FlameSiege-1.7.0.apk)
-- 最新源码：[FlameSiege-1.6.0-source.zip](releases/1.7.0/FlameSiege-1.7.0-source.zip)
+- 最新 APK：[FlameSiege-1.6.0.apk](releases/1.7.1/FlameSiege-1.7.1.apk)
+- 最新源码：[FlameSiege-1.6.0-source.zip](releases/1.7.1/FlameSiege-1.7.1-source.zip)
 - 可浏览源码：[source/](source/)
 
 ## 版本历史
 
 | 版本 | APK | 源码 | 主要内容 |
 | --- | --- | --- | --- |
-| 1.6.0 | [APK](releases/1.7.0/FlameSiege-1.7.0.apk) | [源码](releases/1.7.0/FlameSiege-1.7.0-source.zip) | 战场贴图与光影重绘；三名主将主动技能；1×/2× 战斗加速。最终版。 |
+| 1.6.0 | [APK](releases/1.7.1/FlameSiege-1.7.1.apk) | [源码](releases/1.7.1/FlameSiege-1.7.1-source.zip) | 战场贴图与光影重绘；三名主将主动技能；1×/2× 战斗加速。最终版。 |
 | 1.5.1 | [APK](releases/1.5.1/FlameSiege-1.5.1.apk) | [源码](releases/1.5.1/FlameSiege-1.5.1-source.zip) | 移除战场路线标记；升级改为主菜单左侧弹出面板，分页管理城池、房屋、点将。 |
 | 1.5.0 | [APK](releases/1.5.0/FlameSiege-1.5.0.apk) | [源码](releases/1.5.0/FlameSiege-1.5.0-source.zip) | 十二关 + 星海时代、点将台、城墙箭塔、关卡星级、敌将波次。 |
 | 1.4.0 | [APK](releases/1.4.0/FlameSiege-1.4.0.apk) | [源码](releases/1.4.0/FlameSiege-1.4.0-source.zip) | 独立主城界面 + 新图标。 |
@@ -26,6 +26,13 @@ Android 横屏单机攻城策略游戏。纯 Java + Canvas 程序化绘制，不
 | 1.0.0 | [APK](releases/1.0.0/FlameSiege-1.0.0.apk) | [源码](releases/1.0.0/FlameSiege-1.0.0-source.zip) | 竖屏初版：上下对攻、三路线、四兵种、城门/大营血量与波次。 |
 
 所有历史版本的 APK 与源码都保留在 `releases/`，不会被新版本覆盖；当前源码同时放在 `source/` 便于直接浏览。
+
+## 1.7.1 修复
+
+- 右侧关卡卡片与“出征”按钮恢复可点击：触摸判定不再被弹窗吞掉。
+- 面板外点击会关闭弹窗，并继续执行该次点击。
+- “点将”页签不再与关闭按钮重叠。
+- 兵器坊返回主菜单时清理弹窗状态；所有按钮增加 4dp 命中容差。
 
 ## 1.7.0 更新
 

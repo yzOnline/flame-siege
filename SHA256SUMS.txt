@@ -16,3 +16,5 @@ f3ece1831bffdb6174f82d63ee98af54f1d47762890837d6c7d7119ecdff4811  releases/1.6.0
 b0b7b9c42a80658590f17eed699e4662b990a94d3651d2dad15267c59bf66fd5  releases/1.6.0/FlameSiege-1.6.0-source.zip
 9e62f0dd61e4e08c45ea33ce2d264d844cab6156124df2cc178ef6664593e9e7  releases/1.7.0/FlameSiege-1.7.0.apk
 786f7684f6ade2a0fa3a2c282dba779c3df13af6d5b2ce3b3ca0c84efa27f948  releases/1.7.0/FlameSiege-1.7.0-source.zip
+c7d47456db37f6059b8912c29a038941a0d02189799be81187f4060b8c7c33d7  releases/1.7.1/FlameSiege-1.7.1.apk
+1175826fc6cf04e3cc86bec814ddd57b17780c92fb69e93b5f6dc8f6e8eb9eb2  releases/1.7.1/FlameSiege-1.7.1-source.zip

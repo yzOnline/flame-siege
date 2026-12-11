@@ -183,6 +183,11 @@ public class GameView extends View {
 
     int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
 
+    boolean hit(RectF r, float x, float y) {
+        float pad = dp(4);
+        return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    }
+
     int eraOf(int lv) {
         if (lv <= 3) return 0;
         if (lv <= 5) return 1;
@@ -284,7 +289,7 @@ public class GameView extends View {
     boolean handleBack() {
         if (state == PLAY) { dragging = false; state = PAUSED; invalidate(); return true; }
         if (state == MENU && popupOpen) { popupOpen = false; invalidate(); return true; }
-        if (state == ARMORY) { state = MENU; saveProgress(); invalidate(); return true; }
+        if (state == ARMORY) { state = MENU; popupOpen = false; saveProgress(); invalidate(); return true; }
         if (state == PAUSED || state == WIN || state == LOSE) { state = MENU; invalidate(); return true; }
         return false;
     }
@@ -335,15 +340,16 @@ public class GameView extends View {
         popupRect.set(leftX + dp(10), dp(58), leftX + menuLeftW - dp(10), H - dp(8));
         castleHot.set(popupRect.left + dp(12), popupRect.top + dp(16), popupRect.right - dp(12), popupRect.top + dp(82));
         houseHot.set(popupRect.left + dp(12), popupRect.top + dp(104), popupRect.right - dp(12), popupRect.top + dp(170));
-        popupCloseRect.set(popupRect.right - dp(38), popupRect.top + dp(8), popupRect.right - dp(8), popupRect.top + dp(32));
+        popupCloseRect.set(popupRect.right - dp(40), popupRect.top + dp(8), popupRect.right - dp(10), popupRect.top + dp(36));
 
-        float tabY = popupRect.top + dp(12);
-        float tabH = dp(24);
-        float tabGap = dp(6);
-        float tabW = (popupRect.width() - dp(24) - tabGap * 2) / 3f;
+        float tabY = popupRect.top + dp(10);
+        float tabH = dp(26);
+        float tabGap = dp(5);
+        float tabsRight = popupRect.right - dp(44);
+        float tabW = (tabsRight - (popupRect.left + dp(12)) - tabGap * 2) / 3f;
         for (int i = 0; i < 3; i++) {
-            popupTabRects[i] = new RectF(popupRect.left + dp(12) + i * (tabW + tabGap), tabY,
-                    popupRect.left + dp(12) + i * (tabW + tabGap) + tabW, tabY + tabH);
+            float l = popupRect.left + dp(12) + i * (tabW + tabGap);
+            popupTabRects[i] = new RectF(l, tabY, l + tabW, tabY + tabH);
         }
 
         float contentTop = popupRect.top + dp(48);
@@ -2144,7 +2150,7 @@ public class GameView extends View {
 
         txt.setColor(0xFF6C7A90);
         txt.setTextSize(dp(7.5f));
-        c.drawText("v1.7.0 · 十六关 / 士气 / 速攻", dp(12), H - dp(6), txt);
+        c.drawText("v1.7.1 · 触控修复", dp(12), H - dp(6), txt);
     }
 
     void drawCityTab(Canvas c, RectF r, String text, boolean active) {
@@ -2521,40 +2527,45 @@ public class GameView extends View {
         if (action != MotionEvent.ACTION_DOWN) return true;
 
         if (state == MENU) {
-            if (popupOpen) {
-                if (popupCloseRect.contains(x, y)) { popupOpen = false; invalidate(); return true; }
-                for (int i = 0; i < 3; i++) {
-                    if (popupTabRects[i].contains(x, y)) { popupTab = i; invalidate(); return true; }
-                }
-                if (popupTab == 0) {
-                    if (cityButtons[1].contains(x, y)) { upgradeCity(); return true; }
-                    if (wallRect.contains(x, y)) { upgradeWall(); return true; }
-                    if (towerRect.contains(x, y)) { upgradeTower(); return true; }
-                    if (cityButtons[2].contains(x, y)) { state = ARMORY; invalidate(); return true; }
-                    if (generalTabRect.contains(x, y)) { popupTab = 2; invalidate(); return true; }
-                } else if (popupTab == 1) {
-                    if (cityButtons[0].contains(x, y)) { buildHouse(); return true; }
-                    if (cityButtons[3].contains(x, y)) { collectTax(); return true; }
-                } else {
-                    for (int i = 0; i < MAX_GENERAL; i++) {
-                        if (generalRects[i].contains(x, y)) { selectGeneral(i); return true; }
-                    }
-                }
-                return true;
-            }
+            // 右侧关卡与出征始终优先响应，弹窗打开时也能直接选关
             for (int i = 0; i < MAX_LEVEL; i++) {
-                if (i + 1 <= unlocked && levelRects[i].contains(x, y)) {
+                if (i + 1 <= unlocked && hit(levelRects[i], x, y)) {
                     selectedLevel = i + 1;
+                    popupOpen = false;
                     saveProgress();
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                     invalidate();
                     return true;
                 }
             }
-            if (castleHot.contains(x, y)) { popupOpen = true; popupTab = 0; invalidate(); return true; }
-            if (houseHot.contains(x, y)) { popupOpen = true; popupTab = 1; invalidate(); return true; }
-            if (startRect.contains(x, y) && selectedLevel <= unlocked) {
+            if (hit(startRect, x, y) && selectedLevel <= unlocked) {
+                popupOpen = false;
                 startLevel(selectedLevel);
+                return true;
+            }
+            if (hit(castleHot, x, y)) { popupOpen = true; popupTab = 0; invalidate(); return true; }
+            if (hit(houseHot, x, y)) { popupOpen = true; popupTab = 1; invalidate(); return true; }
+
+            if (popupOpen) {
+                if (hit(popupCloseRect, x, y)) { popupOpen = false; invalidate(); return true; }
+                for (int i = 0; i < 3; i++) {
+                    if (hit(popupTabRects[i], x, y)) { popupTab = i; invalidate(); return true; }
+                }
+                if (popupTab == 0) {
+                    if (hit(cityButtons[1], x, y)) { upgradeCity(); return true; }
+                    if (hit(wallRect, x, y)) { upgradeWall(); return true; }
+                    if (hit(towerRect, x, y)) { upgradeTower(); return true; }
+                    if (hit(cityButtons[2], x, y)) { state = ARMORY; invalidate(); return true; }
+                    if (hit(generalTabRect, x, y)) { popupTab = 2; invalidate(); return true; }
+                } else if (popupTab == 1) {
+                    if (hit(cityButtons[0], x, y)) { buildHouse(); return true; }
+                    if (hit(cityButtons[3], x, y)) { collectTax(); return true; }
+                } else {
+                    for (int i = 0; i < MAX_GENERAL; i++) {
+                        if (hit(generalRects[i], x, y)) { selectGeneral(i); return true; }
+                    }
+                }
+                if (!hit(popupRect, x, y)) { popupOpen = false; invalidate(); }
                 return true;
             }
             return true;
